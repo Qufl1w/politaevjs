@@ -5,11 +5,16 @@ import CourseCard from '@/components/CourseCard'
 import { ButtonLink } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { getCoursesWithLessonCount } from '@/lib/courses'
+import { auth } from '@/auth'
 
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const allCourses = await getCoursesWithLessonCount()
+  const [allCourses, session] = await Promise.all([
+    getCoursesWithLessonCount(),
+    auth(),
+  ])
+  const loggedIn = Boolean(session?.user)
   return (
     <main className="flex min-h-dvh flex-col">
       <Navbar />
@@ -17,7 +22,7 @@ export default async function HomePage() {
       <div id="content" />
 
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-line">
+      <section className="relative overflow-hidden">
         <div
           aria-hidden
           className="hero-glow pointer-events-none absolute inset-0"
@@ -50,14 +55,16 @@ export default async function HomePage() {
             <ButtonLink href="/courses" size="lg" className="w-full sm:w-auto">
               Смотреть курсы
             </ButtonLink>
-            <ButtonLink
-              href="/register"
-              variant="outline"
-              size="lg"
-              className="w-full sm:w-auto"
-            >
-              Создать аккаунт
-            </ButtonLink>
+            {!loggedIn && (
+              <ButtonLink
+                href="/register"
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto"
+              >
+                Создать аккаунт
+              </ButtonLink>
+            )}
           </div>
 
           <p className="mt-5 text-sm text-faint">
@@ -69,21 +76,13 @@ export default async function HomePage() {
       {/* Курсы */}
       <section className="flex-1 py-14 sm:py-16">
         <Container>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-2xl font-medium tracking-tight text-fg">
-                Популярные курсы
-              </h2>
-              <p className="mt-1 text-[15px] text-subtle">
-                Начни с основ или сразу перейди к практике
-              </p>
-            </div>
-            <Link
-              href="/courses"
-              className="text-sm text-muted transition-colors hover:text-accent"
-            >
-              Все курсы →
-            </Link>
+          <div className="text-center">
+            <h2 className="text-2xl font-medium tracking-tight text-fg">
+              Популярные курсы
+            </h2>
+            <p className="mt-1.5 text-[15px] text-subtle">
+              Начни с основ или сразу перейди к практике
+            </p>
           </div>
 
           {allCourses.length === 0 ? (
@@ -97,6 +96,15 @@ export default async function HomePage() {
               ))}
             </div>
           )}
+
+          <div className="mt-6 flex justify-end">
+            <Link
+              href="/courses"
+              className="text-sm text-muted transition-colors hover:text-accent"
+            >
+              Все курсы →
+            </Link>
+          </div>
         </Container>
       </section>
 
@@ -105,20 +113,25 @@ export default async function HomePage() {
         <Container>
           <div className="flex flex-col items-center pt-14 text-center">
             <h2 className="text-xl font-medium text-balance text-fg sm:text-2xl">
-              Начни учиться сегодня
+              {loggedIn ? 'Продолжай учиться' : 'Начни учиться сегодня'}
             </h2>
             <p className="mt-2.5 max-w-md text-[15px] leading-relaxed text-subtle">
-              Все курсы бесплатные. Создай аккаунт за 30 секунд — доступ
-              откроется сразу, подтверждение почты не нужно.
+              {loggedIn
+                ? 'Все твои курсы — в личном кабинете.'
+                : 'Все курсы бесплатные. Создай аккаунт за 30 секунд — доступ откроется сразу, подтверждение почты не нужно.'}
             </p>
-            <ButtonLink href="/register" size="lg" className="mt-5">
-              Зарегистрироваться
+            <ButtonLink
+              href={loggedIn ? '/dashboard' : '/register'}
+              size="lg"
+              className="mt-5"
+            >
+              {loggedIn ? 'Продолжить обучение' : 'Зарегистрироваться'}
             </ButtonLink>
           </div>
         </Container>
       </section>
 
-      <SiteFooter right={{ href: '/courses', label: 'Все курсы' }} />
+      <SiteFooter />
     </main>
   )
 }
