@@ -15,11 +15,11 @@ export default async function HomePage() {
     auth(),
   ])
   const loggedIn = Boolean(session?.user)
+
   return (
     <main className="flex min-h-dvh flex-col">
       <Navbar />
 
-      <div id="content" />
 
       {/* Hero */}
       <section className="relative overflow-hidden">

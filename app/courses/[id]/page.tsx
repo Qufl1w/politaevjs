@@ -12,6 +12,7 @@ import { ButtonLink } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Container } from '@/components/ui/container'
 import { getCourseTag } from '@/lib/courses'
+import { auth } from '@/auth'
 
 type PageProps = { params: Promise<{ id: string }> }
 
@@ -49,11 +50,25 @@ export default async function CoursePage({ params }: PageProps) {
     redirect('/courses')
   }
 
-  const courseLessons = await db
-    .select()
-    .from(lessons)
-    .where(eq(lessons.courseId, course.id))
-    .orderBy(lessons.order)
+  const [courseLessons, session] = await Promise.all([
+    db
+      .select()
+      .from(lessons)
+      .where(eq(lessons.courseId, course.id))
+      .orderBy(lessons.order),
+    auth(),
+  ])
+
+  const loggedIn = Boolean(session?.user)
+  const firstLesson = courseLessons[0]
+  const cta = loggedIn
+    ? firstLesson
+      ? {
+          href: `/courses/${course.id}/lessons/${firstLesson.id}`,
+          label: 'Начать обучение',
+        }
+      : { href: '/dashboard', label: 'Продолжить обучение' }
+    : { href: '/register', label: 'Записаться на курс' }
 
   return (
     <main className="flex min-h-dvh flex-col">
@@ -150,14 +165,14 @@ export default async function CoursePage({ params }: PageProps) {
               </div>
             </dl>
 
-            <ButtonLink href="/register" size="lg" className="mt-5 w-full">
-              Записаться на курс
+            <ButtonLink href={cta.href} size="lg" className="mt-5 w-full">
+              {cta.label}
             </ButtonLink>
             <Link
-              href="/login"
+              href={loggedIn ? '/dashboard' : '/login'}
               className="mt-3 block text-center text-sm text-muted transition-colors hover:text-fg"
             >
-              Уже записан? Войти
+              {loggedIn ? 'Личный кабинет →' : 'Уже записан? Войти'}
             </Link>
 
             <div className="mt-5 border-t border-line pt-5">

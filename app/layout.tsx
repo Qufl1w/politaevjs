@@ -46,7 +46,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           К содержимому
         </a>
-        <Providers>{children}</Providers>
+        <Providers>
+          <div id="content" tabIndex={-1}>
+            {children}
+          </div>
+        </Providers>
       </body>
     </html>
   )

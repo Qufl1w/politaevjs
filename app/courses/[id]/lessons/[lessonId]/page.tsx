@@ -147,7 +147,10 @@ export default async function LessonPage({ params }: PageProps) {
           ) : (
             <Link
               href={`/courses/${course.id}`}
-              className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-right transition-colors hover:border-accent-line hover:bg-surface-2"
+              className={cn(
+                'flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-right transition-colors hover:border-accent-line hover:bg-surface-2',
+                !prev && 'sm:col-start-2',
+              )}
             >
               <span className="text-xs tracking-wide text-accent/80 uppercase">
                 Курс пройден
