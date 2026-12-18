@@ -72,7 +72,7 @@ export default function NavActions({ loggedIn }: { loggedIn: boolean }) {
         aria-expanded={open}
         aria-controls="mobile-nav"
         aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
-        className="grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg sm:hidden"
+        className="-mr-1 grid size-11 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg sm:hidden"
       >
         {open ? (
           <IconX size={20} stroke={1.8} aria-hidden />
@@ -82,10 +82,16 @@ export default function NavActions({ loggedIn }: { loggedIn: boolean }) {
       </button>
 
       {open && (
-        <div
-          id="mobile-nav"
-          className="animate-fade fixed inset-x-0 top-14 z-40 border-b border-line bg-surface px-4 py-3 shadow-2xl shadow-black/50 sm:hidden"
-        >
+        <>
+          <div
+            aria-hidden
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 top-14 z-30 sm:hidden"
+          />
+          <div
+            id="mobile-nav"
+            className="animate-fade fixed inset-x-0 top-14 z-40 border-b border-line bg-surface px-4 py-2 shadow-2xl shadow-black/50 sm:hidden"
+          >
           <nav aria-label="Мобильная навигация" className="flex flex-col">
             {links.map((link) => (
               <Link
@@ -94,7 +100,7 @@ export default function NavActions({ loggedIn }: { loggedIn: boolean }) {
                 aria-current={isActive(link.href) ? 'page' : undefined}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  'rounded-lg px-3 py-2.5 text-[15px] transition-colors',
+                  'rounded-lg px-3 py-3 text-[15px] transition-colors',
                   isActive(link.href)
                     ? 'bg-surface-2 text-fg'
                     : 'text-muted hover:bg-surface-2/70 hover:text-fg',
@@ -119,8 +125,9 @@ export default function NavActions({ loggedIn }: { loggedIn: boolean }) {
                 Начать бесплатно
               </Link>
             )}
-          </nav>
-        </div>
+            </nav>
+          </div>
+        </>
       )}
     </div>
   )

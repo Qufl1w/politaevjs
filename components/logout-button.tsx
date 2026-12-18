@@ -27,7 +27,7 @@ export default function LogoutButton({
       className={cn(
         'rounded-md text-muted transition-colors hover:bg-surface-2/70 hover:text-fg disabled:pointer-events-none disabled:opacity-60',
         size === 'sm' && 'px-2.5 py-1.5 text-sm',
-        size === 'menu' && 'w-full px-3 py-2.5 text-left text-[15px]',
+        size === 'menu' && 'w-full px-3 py-3 text-left text-[15px]',
         className,
       )}
     >
