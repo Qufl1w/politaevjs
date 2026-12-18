@@ -1,55 +1,58 @@
-import Link from 'next/link'
-import { getCoursesWithLessonCount } from '@/lib/courses'
+import type { Metadata } from 'next'
 import Navbar from '@/components/Navbar'
-
+import SiteFooter from '@/components/SiteFooter'
+import CourseCard from '@/components/CourseCard'
+import { Container } from '@/components/ui/container'
+import { getCoursesWithLessonCount } from '@/lib/courses'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = {
+  title: 'Все курсы',
+  description:
+    'Курсы по JavaScript, Node.js, SQL, TypeScript, React и Docker — с практикой и ИИ-ассистентом по материалам уроков.',
+}
+
 export default async function CoursesPage() {
   const allCourses = await getCoursesWithLessonCount()
 
-  const tags: Record<number, string> = { 1: 'JS', 2: 'Node', 3: 'SQL', 4: 'TS', 5: 'React', 6: 'Docker' }
-
   return (
-    <main style={{ background: '#0f0f0f', minHeight: '100vh', fontFamily: 'sans-serif', display: 'flex', flexDirection: 'column' }}>
-      {/* Навбар */}
+    <main className="flex min-h-dvh flex-col">
       <Navbar />
 
-      {/* Заголовок */}
-      <section style={{ padding: '48px 24px 32px', textAlign: 'center' }}>
-        <h1 style={{ fontSize: 36, fontWeight: 500, color: '#f0f0f0', marginBottom: 12 }}>
-          Все <span style={{ color: '#4ade80' }}>курсы</span>
-        </h1>
-        <p style={{ fontSize: 15, color: '#666', maxWidth: 400, margin: '0 auto' }}>
-          Выбери курс и начни учиться прямо сейчас
-        </p>
+      <section className="border-b border-line">
+        <Container className="py-12 text-center sm:py-14">
+          <h1 className="text-3xl font-medium tracking-tight text-balance text-fg sm:text-4xl">
+            Все <span className="text-accent">курсы</span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-subtle">
+            Выбери курс и начни учиться прямо сейчас
+          </p>
+        </Container>
       </section>
 
-      {/* Сетка курсов */}
-      <section style={{ padding: '0 24px 48px', maxWidth: 1100, margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
-          {allCourses.map((course) => (
-            <Link href={`/courses/${course.id}`} key={course.id} style={{ background: '#141414', border: '0.5px solid #1e1e1e', borderRadius: 12, padding: 24, textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ background: '#1a2e1a', color: '#4ade80', fontSize: 12, padding: '3px 10px', borderRadius: 4 }}>{tags[course.id as number]}</span>
-                <span style={{ fontSize: 12, color: '#555' }}>Уроков: {course.lessonCount}</span>
+      <section className="flex-1 py-10 sm:py-12">
+        <Container>
+          {allCourses.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-line bg-surface/50 px-5 py-12 text-center text-sm text-subtle">
+              Курсы скоро появятся
+            </p>
+          ) : (
+            <>
+              <p className="mb-5 text-[13px] text-faint">
+                {allCourses.length} курсов · доступ бесплатный
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {allCourses.map((course) => (
+                  <CourseCard key={course.id} course={course} />
+                ))}
               </div>
-              <div style={{ fontSize: 18, fontWeight: 500, color: '#e0e0e0' }}>{course.title}</div>
-              <div style={{ fontSize: 13, color: '#555', lineHeight: 1.6, flex: 1 }}>{course.description}</div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
-                <span style={{ fontSize: 13, color: '#4ade80' }}>Перейти →</span>
-              </div>
-            </Link>
-          ))}
-        </div>
+            </>
+          )}
+        </Container>
       </section>
 
-      {/* Футер */}
-      <footer style={{ padding: '16px 24px', display: 'flex', justifyContent: 'space-between', borderTop: '0.5px solid #1a1a1a', marginTop: 'auto' }}>
-        <div style={{ textAlign: 'center', flex: 1 }}>
-          <span style={{ fontSize: 14, color: '#444' }}>PolitaevJS © 2026</span>
-        </div>
-        <Link href="/" style={{ fontSize: 16, color: '#4ade80', textDecoration: 'none' }}>На главную →</Link>
-      </footer>
+      <SiteFooter right={{ href: '/', label: 'На главную' }} />
     </main>
   )
 }

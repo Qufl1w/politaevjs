@@ -1,100 +1,173 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { courses, lessons } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
-import { redirect } from 'next/navigation'
 import Navbar from '@/components/Navbar'
+import SiteFooter from '@/components/SiteFooter'
 import ChatWidget from '@/components/ChatWidget'
+import { Badge } from '@/components/ui/badge'
+import { ButtonLink } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Container } from '@/components/ui/container'
+import { getCourseTag } from '@/lib/courses'
 
-export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+type PageProps = { params: Promise<{ id: string }> }
+
+async function loadCourse(id: string) {
   const courseId = Number(id)
+  if (!Number.isInteger(courseId) || courseId < 1) return null
 
-if (!Number.isInteger(courseId) || courseId < 1) {
-  redirect('/courses')
+  const rows = await db.select().from(courses).where(eq(courses.id, courseId))
+  return rows[0] ?? null
 }
 
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { id } = await params
+  const course = await loadCourse(id)
 
-  const courseResult = await db.select().from(courses).where(eq(courses.id, courseId))
-  const course = courseResult[0]
+  if (!course) return { title: 'Курс не найден' }
+
+  return {
+    title: course.title,
+    description: course.description ?? `Курс «${course.title}» на PolitaevJS`,
+    openGraph: {
+      title: course.title,
+      description: course.description ?? undefined,
+    },
+  }
+}
+
+export default async function CoursePage({ params }: PageProps) {
+  const { id } = await params
+  const course = await loadCourse(id)
 
   if (!course) {
     redirect('/courses')
   }
 
-  const courseLessons = await db.select().from(lessons).where(eq(lessons.courseId, courseId)).orderBy(lessons.order)
+  const courseLessons = await db
+    .select()
+    .from(lessons)
+    .where(eq(lessons.courseId, course.id))
+    .orderBy(lessons.order)
 
   return (
-    <main style={{ background: '#0f0f0f', minHeight: '100vh', fontFamily: 'sans-serif', display: 'flex', flexDirection: 'column' }}>
-      {/* Навбар */}
+    <main className="flex min-h-dvh flex-col">
       <Navbar />
- 
 
-      {/* Хлебные крошки */}
-      <div style={{ padding: '16px 24px', borderBottom: '0.5px solid #1a1a1a' }}>
-        <Link href="/courses" style={{ fontSize: 13, color: '#555', textDecoration: 'none' }}>← Все курсы</Link>
+      <div className="border-b border-line">
+        <Container className="py-3">
+          <Link
+            href="/courses"
+            className="text-[13px] text-subtle transition-colors hover:text-fg"
+          >
+            ← Все курсы
+          </Link>
+        </Container>
       </div>
 
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '40px 24px', width: '100%', flex: 1 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 32, alignItems: 'start' }}>
-
+      <Container className="flex-1 py-8 sm:py-10">
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
           {/* Левая часть */}
-          <div>
-            <h1 style={{ fontSize: 32, fontWeight: 500, color: '#f0f0f0', marginBottom: 16, lineHeight: 1.3 }}>{course.title}</h1>
-            <p style={{ fontSize: 15, color: '#666', lineHeight: 1.7, marginBottom: 32 }}>{course.description}</p>
+          <div className="min-w-0">
+            <Badge>{getCourseTag(course.id)}</Badge>
 
-            {/* Список уроков */}
-            <h2 style={{ fontSize: 18, fontWeight: 500, color: '#f0f0f0', marginBottom: 16 }}>Программа курса</h2>
+            <h1 className="mt-4 text-2xl leading-tight font-medium tracking-tight text-fg sm:text-[32px]">
+              {course.title}
+            </h1>
+
+            {course.description && (
+              <p className="mt-3 max-w-2xl text-[15px] leading-7 text-subtle">
+                {course.description}
+              </p>
+            )}
+
+            <div className="mt-9 flex items-baseline justify-between gap-4 border-b border-line pb-3">
+              <h2 className="text-lg font-medium text-fg">Программа курса</h2>
+              <span className="text-[13px] text-faint">
+                {courseLessons.length} уроков
+              </span>
+            </div>
+
             {courseLessons.length === 0 ? (
-              <p style={{ fontSize: 14, color: '#555' }}>Уроки скоро появятся</p>
+              <p className="mt-6 rounded-xl border border-dashed border-line px-5 py-10 text-center text-sm text-subtle">
+                Уроки скоро появятся
+              </p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <ol className="mt-4 flex flex-col gap-2">
                 {courseLessons.map((lesson, index) => (
-                  <Link key={lesson.id} href={`/courses/${course.id}/lessons/${lesson.id}`} style={{ background: '#141414', border: '0.5px solid #1e1e1e', borderRadius: 10, padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', textDecoration: 'none' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                      <span style={{ fontSize: 13, color: '#333', minWidth: 20 }}>{index + 1}</span>
-                      <span style={{ fontSize: 15, color: '#e0e0e0' }}>{lesson.title}</span>
-                    </div>
-                  </Link>
+                  <li key={lesson.id}>
+                    <Link
+                      href={`/courses/${course.id}/lessons/${lesson.id}`}
+                      className="group flex items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3.5 transition-colors hover:border-accent-line hover:bg-surface-2"
+                    >
+                      <span className="flex min-w-0 items-center gap-3.5">
+                        <span className="w-5 shrink-0 text-[13px] text-faint tabular-nums">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        <span className="truncate text-[15px] text-fg-soft">
+                          {lesson.title}
+                        </span>
+                      </span>
+                      <span
+                        aria-hidden
+                        className="shrink-0 text-sm text-faint transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-accent"
+                      >
+                        →
+                      </span>
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ol>
             )}
           </div>
 
           {/* Правая часть */}
-          <div style={{ background: '#141414', border: '0.5px solid #1e1e1e', borderRadius: 16, padding: 24, position: 'sticky', top: 24 }}>
-            <div style={{ fontSize: 28, fontWeight: 500, color: '#4ade80', marginBottom: 4 }}>Бесплатно</div>
-            <div style={{ fontSize: 13, color: '#555', marginBottom: 24 }}>Полный доступ к курсу</div>
+          <Card className="p-5 sm:p-6 lg:sticky lg:top-20">
+            <p className="text-2xl font-medium text-accent">Бесплатно</p>
+            <p className="mt-1 text-[13px] text-faint">
+              Полный доступ к курсу
+            </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 24 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                <span style={{ color: '#555' }}>Уроков</span>
-                <span style={{ color: '#e0e0e0' }}>{courseLessons.length}</span>
+            <dl className="mt-5 flex flex-col gap-2.5 border-y border-line py-4 text-[13px]">
+              <div className="flex items-center justify-between">
+                <dt className="text-faint">Уроков</dt>
+                <dd className="text-fg-soft tabular-nums">
+                  {courseLessons.length}
+                </dd>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                <span style={{ color: '#555' }}>Доступ</span>
-                <span style={{ color: '#e0e0e0' }}>Навсегда</span>
+              <div className="flex items-center justify-between">
+                <dt className="text-faint">Формат</dt>
+                <dd className="text-fg-soft">Текст + ИИ-ассистент</dd>
               </div>
-            </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-faint">Доступ</dt>
+                <dd className="text-fg-soft">Навсегда</dd>
+              </div>
+            </dl>
 
-            <Link href="/register" style={{ display: 'block', background: '#4ade80', color: '#0f0f0f', fontSize: 15, fontWeight: 500, padding: '12px', borderRadius: 8, textDecoration: 'none', textAlign: 'center' }}>
+            <ButtonLink href="/register" size="lg" className="mt-5 w-full">
               Записаться на курс
-            </Link>
-            <Link href="/login" style={{ display: 'block', color: '#555', fontSize: 13, textAlign: 'center', marginTop: 12, textDecoration: 'none' }}>
+            </ButtonLink>
+            <Link
+              href="/login"
+              className="mt-3 block text-center text-[13px] text-muted transition-colors hover:text-fg"
+            >
               Уже записан? Войти
             </Link>
-                        <div style={{ marginTop: 16, paddingTop: 16, borderTop: '0.5px solid #1e1e1e' }}>
+
+            <div className="mt-5 border-t border-line pt-5">
               <ChatWidget courseId={id} />
             </div>
-          </div>
-
+          </Card>
         </div>
-      </div>
+      </Container>
 
-      {/* Футер */}
-      <footer style={{ padding: '16px 24px', display: 'flex', justifyContent: 'center', borderTop: '0.5px solid #1a1a1a' }}>
-        <span style={{ fontSize: 14, color: '#444' }}>PolitaevJS © 2026</span>
-      </footer>
+      <SiteFooter />
     </main>
   )
 }

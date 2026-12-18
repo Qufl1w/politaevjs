@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, integer, boolean, vector, index } from 'drizzle-orm/pg-core'
+import { pgTable, serial, text, timestamp, integer, vector, index } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),

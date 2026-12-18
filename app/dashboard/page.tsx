@@ -1,8 +1,17 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { auth } from '@/auth'
-import LogoutButton from './logout-button'
+import Navbar from '@/components/Navbar'
+import SiteFooter from '@/components/SiteFooter'
+import { Container } from '@/components/ui/container'
 import { getCoursesWithLessonCount } from '@/lib/courses'
+
+export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = {
+  title: 'Личный кабинет',
+}
 
 export default async function DashboardPage() {
   const session = await auth()
@@ -11,51 +20,75 @@ export default async function DashboardPage() {
     redirect('/login')
   }
 
-  const user = session.user as { id: string, name: string, email: string }
+  const user = session.user as { id: string; name: string; email: string }
+  const allCourses = await getCoursesWithLessonCount()
+  const initial = user.name?.trim().charAt(0).toUpperCase() || 'П'
 
- const allCourses = await getCoursesWithLessonCount()
   return (
-    <main style={{ background: '#0f0f0f', minHeight: '100vh', fontFamily: 'sans-serif', display: 'flex', flexDirection: 'column' }}>
+    <main className="flex min-h-dvh flex-col">
+      <Navbar />
 
-      
-      {/* Навбар */}
-      <nav style={{ background: '#141414', borderBottom: '0.5px solid #1e1e1e', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ width: 9, height: 9, background: '#4ade80' }} />
-          <Link href="/" style={{ fontSize: 16, fontWeight: 500, color: '#4ade80', textDecoration: 'none' }}>PolitaevJS</Link>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <Link href="/courses" style={{ fontSize: 16, color: '#888', textDecoration: 'none' }}>Курсы</Link>
-          <LogoutButton />
-        </div>
-      </nav>
-
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '40px 24px', width: '100%', flex: 1 }}>
-
+      <Container className="flex-1 py-8 sm:py-10">
         {/* Приветствие */}
-        <div style={{ marginBottom: 40 }}>
-          <h1 style={{ fontSize: 28, fontWeight: 500, color: '#f0f0f0', marginBottom: 6 }}>
-            Привет, <span style={{ color: '#4ade80' }}>{user.name}</span>
-          </h1>
-          <p style={{ fontSize: 14, color: '#555' }}>{user.email}</p>
+        <div className="flex items-center gap-4 border-b border-line pb-8">
+          <div
+            aria-hidden
+            className="grid size-12 shrink-0 place-items-center rounded-full border border-accent-line bg-accent-soft text-lg font-medium text-accent"
+          >
+            {initial}
+          </div>
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-medium tracking-tight text-fg sm:text-3xl">
+              Привет, <span className="text-accent">{user.name}</span>
+            </h1>
+            <p className="mt-0.5 truncate text-sm text-faint">{user.email}</p>
+          </div>
         </div>
 
-       <h2 style={{ fontSize: 18, fontWeight: 500, color: '#f0f0f0', marginBottom: 16 }}>Курсы</h2>
-<div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-  {allCourses.map((course) => (
-    <Link href={`/courses/${course.id}`} key={course.id} style={{ background: '#141414', border: '0.5px solid #1e1e1e', borderRadius: 12, padding: '20px 24px', textDecoration: 'none', display: 'flex', justifyContent: 'space-between' }}>
-      <span style={{ fontSize: 15, fontWeight: 500, color: '#e0e0e0' }}>{course.title}</span>
-      <span style={{ fontSize: 13, color: '#555' }}>Уроков: {course.lessonCount}</span>
-    </Link>
-  ))}
-</div>
+        {/* Курсы */}
+        <section className="mt-8">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-lg font-medium text-fg">Курсы</h2>
+            <span className="text-[13px] text-faint">
+              Доступно: {allCourses.length}
+            </span>
+          </div>
 
-      </div>
+          {allCourses.length === 0 ? (
+            <p className="mt-4 rounded-xl border border-dashed border-line px-5 py-10 text-center text-sm text-subtle">
+              Курсы скоро появятся
+            </p>
+          ) : (
+            <ul className="mt-4 flex flex-col gap-2">
+              {allCourses.map((course) => (
+                <li key={course.id}>
+                  <Link
+                    href={`/courses/${course.id}`}
+                    className="group flex items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-4 transition-colors hover:border-accent-line hover:bg-surface-2 sm:px-5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-medium text-fg-soft transition-colors group-hover:text-fg">
+                        {course.title}
+                      </p>
+                      <p className="mt-0.5 text-[13px] text-faint">
+                        Уроков: {course.lessonCount}
+                      </p>
+                    </div>
+                    <span
+                      aria-hidden
+                      className="shrink-0 text-sm text-faint transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-accent"
+                    >
+                      →
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </Container>
 
-      {/* Футер */}
-      <footer style={{ padding: '16px 24px', display: 'flex', justifyContent: 'center', borderTop: '0.5px solid #1a1a1a' }}>
-        <span style={{ fontSize: 14, color: '#444' }}>PolitaevJS © 2026</span>
-      </footer>
+      <SiteFooter />
     </main>
   )
 }

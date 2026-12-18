@@ -1,110 +1,219 @@
 'use client'
-import { useState, useRef, useEffect  } from 'react'
-import { IconMessage2 } from '@tabler/icons-react'
+
+import { useEffect, useRef, useState } from 'react'
+import { IconArrowUp, IconMessage2, IconX } from '@tabler/icons-react'
+import { cn } from '@/lib/utils'
+
+type Message = { role: 'user' | 'bot'; text: string }
+
+const MAX_LENGTH = 300
 
 export default function ChatWidget({ courseId }: { courseId: string }) {
   const [open, setOpen] = useState(false)
-  const [messages, setMessages] = useState<{ role: 'user' | 'bot'; text: string }[]>([])
+  const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
-useEffect(() => {
-  messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-}, [messages])
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
 
+  // при открытии — фокус в поле, Esc закрывает
+  useEffect(() => {
+    if (!open) return
+    inputRef.current?.focus()
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   async function send() {
     if (!input.trim() || loading) return
-    const question = input
+    const question = input.trim()
     setMessages((m) => [...m, { role: 'user', text: question }])
     setInput('')
     setLoading(true)
     setMessages((m) => [...m, { role: 'bot', text: '' }])
 
     try {
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      body: JSON.stringify({ question, courseId }),
-    })
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        body: JSON.stringify({ question, courseId }),
+      })
 
-    if ([400, 401, 429].includes(res.status)) {
-      const msg = await res.text()
+      if ([400, 401, 429].includes(res.status)) {
+        const msg = await res.text()
+        setMessages((m) => {
+          const copy = [...m]
+          copy[copy.length - 1] = { role: 'bot', text: msg }
+          return copy
+        })
+        return
+      }
+
+      if (!res.ok) {
+        throw new Error('Сервер ответил ошибкой')
+      }
+
+      const reader = res.body!.getReader()
+      const decoder = new TextDecoder()
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        const chunk = decoder.decode(value)
+        setMessages((m) => {
+          const copy = [...m]
+          const last = copy[copy.length - 1]
+          copy[copy.length - 1] = { ...last, text: last.text + chunk }
+          return copy
+        })
+      }
+    } catch {
       setMessages((m) => {
         const copy = [...m]
-        copy[copy.length - 1] = { role: 'bot', text: msg }
+        copy[copy.length - 1] = {
+          role: 'bot',
+          text: 'Что-то пошло не так, попробуйте еще раз',
+        }
         return copy
       })
-      return
+    } finally {
+      setLoading(false)
     }
-
-    if (!res.ok) {
-      throw new Error('Сервер ответил ошибкой')
-    }
-
-    const reader = res.body!.getReader()
-    const decoder = new TextDecoder()
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      const chunk = decoder.decode(value)
-      setMessages((m) => {
-        const copy = [...m]
-        const last = copy[copy.length - 1]
-        copy[copy.length - 1] = { ...last, text: last.text + chunk }
-        return copy
-      })
-    }
-  } catch(e) {
-    setMessages((m) => {
-      const copy = [...m]
-      copy[copy.length - 1] = { role: 'bot', text: 'Что-то пошло не так, попробуйте еще раз'}
-      return copy
-    })
-  } finally {
-    setLoading(false)
   }
-}
 
-
-    if (!open) {
+  if (!open) {
     return (
       <button
+        type="button"
         onClick={() => setOpen(true)}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'transparent', color: '#4ade80', border: '0.5px solid #2d4a2d', borderRadius: 8, padding: '12px', fontSize: 15, fontWeight: 500, cursor: 'pointer' }}
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent-line px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:border-accent/40 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <IconMessage2 size={20} stroke={2} />
+        <IconMessage2 size={18} stroke={1.8} aria-hidden />
         Задать вопрос ИИ
       </button>
     )
   }
 
   return (
-    <div style={{ position: 'fixed', bottom: 24, right: 24, width: 340, height: 460, background: '#141414', border: '0.5px solid #1e1e1e', borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <div style={{ padding: '12px 16px', borderBottom: '0.5px solid #1e1e1e', display: 'flex', justifyContent: 'space-between', color: '#f0f0f0' }}>
-        <span>ИИ Ассистент</span>
-        <button onClick={() => setOpen(false)} style={{ background: 'none', border: 'none', color: '#888', cursor: 'pointer' }}>✕</button>
-      </div>
-      <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {messages.map((m, i) => (
-          <div key={i} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', background: m.role === 'user' ? '#4ade80' : '#1e1e1e', color: m.role === 'user' ? '#0f0f0f' : '#e0e0e0', padding: '8px 12px', borderRadius: 10, maxWidth: '85%', fontSize: 14 }}>
-            {m.text || '...'}
+    <div
+      role="dialog"
+      aria-label="ИИ-ассистент по материалам курса"
+      className="animate-rise fixed inset-x-3 top-16 bottom-3 z-50 flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl shadow-black/60 sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[520px] sm:w-[380px]"
+    >
+      <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="mt-1 size-2 shrink-0 rounded-full bg-accent shadow-[0_0_8px_rgba(74,222,128,0.7)]"
+          />
+          <div>
+            <p className="text-sm font-medium text-fg">ИИ Ассистент</p>
+            <p className="text-xs text-faint">отвечает по материалам курса</p>
           </div>
-        ))}
-          <div ref={messagesEndRef} />
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Закрыть чат"
+          className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg"
+        >
+          <IconX size={16} stroke={2} />
+        </button>
       </div>
-      
-      <div style={{ padding: 12, borderTop: '0.5px solid #1e1e1e', display: 'flex', gap: 8 }}>
-        <input
-          maxLength={300}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && send()}
-          placeholder="Задать вопрос..."
-          style={{ flex: 1, background: '#0f0f0f', border: '0.5px solid #333', borderRadius: 8, padding: '8px 12px', color: '#e0e0e0', fontSize: 14 }}
-        />
-        <button onClick={send} disabled={loading} style={{ background: '#4ade80', border: 'none', borderRadius: 8, padding: '8px 14px', color: '#0f0f0f', cursor: 'pointer' }}>→</button>
+
+      <div
+        role="log"
+        aria-live={loading ? 'off' : 'polite'}
+        className="chat-scroll flex flex-1 flex-col gap-2.5 overflow-y-auto px-3 py-3"
+      >
+        {messages.length === 0 && (
+          <p className="mt-6 px-2 text-center text-[13px] leading-relaxed text-faint">
+            Спросите что угодно из материалов курса — ассистент ответит только по
+            ним и не будет выдумывать.
+          </p>
+        )}
+
+        {messages.map((message, index) => {
+          const isUser = message.role === 'user'
+          const isEmpty = !message.text
+
+          if (!isUser && isEmpty) {
+            return (
+              <div
+                key={index}
+                role="status"
+                aria-label="Ассистент печатает"
+                className="flex items-center gap-1 self-start rounded-xl bg-surface-2 px-3 py-2.5"
+              >
+                {[0, 1, 2].map((dot) => (
+                  <span
+                    key={dot}
+                    className="typing-dot size-1.5 rounded-full bg-muted"
+                    style={{ animationDelay: `${dot * 0.15}s` }}
+                  />
+                ))}
+              </div>
+            )
+          }
+
+          return (
+            <div
+              key={index}
+              className={cn(
+                'animate-rise max-w-[85%] rounded-xl px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap',
+                isUser
+                  ? 'self-end rounded-br-md bg-accent text-accent-fg'
+                  : 'self-start rounded-bl-md bg-surface-2 text-fg-soft',
+              )}
+            >
+              {message.text}
+            </div>
+          )
+        })}
+        <div ref={messagesEndRef} />
       </div>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          send()
+        }}
+        className="flex items-center gap-2 border-t border-line p-2.5"
+      >
+        <div className="relative flex-1">
+          <input
+            ref={inputRef}
+            value={input}
+            maxLength={MAX_LENGTH}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder="Задать вопрос…"
+            aria-label="Вопрос к ИИ-ассистенту"
+            className="w-full rounded-lg border border-line-strong bg-canvas py-2 pr-12 pl-3 text-[13px] text-fg-soft placeholder:text-faint transition-colors focus:border-accent/50 focus:ring-4 focus:ring-accent/10 focus:outline-none"
+          />
+          {input.length > MAX_LENGTH - 60 && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] tabular-nums text-faint"
+            >
+              {MAX_LENGTH - input.length}
+            </span>
+          )}
+        </div>
+        <button
+          type="submit"
+          disabled={loading || !input.trim()}
+          aria-label="Отправить вопрос"
+          className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-fg transition-[filter] hover:brightness-110 disabled:pointer-events-none disabled:opacity-40"
+        >
+          <IconArrowUp size={18} stroke={2.2} />
+        </button>
+      </form>
     </div>
   )
 }
