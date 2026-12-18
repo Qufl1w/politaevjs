@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 type Item = { href: string; label: string }
 
 export default function NavActions({ loggedIn }: { loggedIn: boolean }) {
-  const pathname = usePathname()
+  const pathname = usePathname() ?? ''
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -74,7 +74,11 @@ export default function NavActions({ loggedIn }: { loggedIn: boolean }) {
         aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
         className="grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg sm:hidden"
       >
-        {open ? <IconX size={20} stroke={1.8} /> : <IconMenu2 size={20} stroke={1.8} />}
+        {open ? (
+          <IconX size={20} stroke={1.8} aria-hidden />
+        ) : (
+          <IconMenu2 size={20} stroke={1.8} aria-hidden />
+        )}
       </button>
 
       {open && (
