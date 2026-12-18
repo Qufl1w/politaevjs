@@ -15,9 +15,9 @@
   /* текст */
   --color-fg: #f0f0f0;
   --color-fg-soft: #e0e0e0;
-  --color-muted: #888888;
-  --color-subtle: #666666;
-  --color-faint: #555555;
+  --color-muted: #a1a1a1;
+  --color-subtle: #8b8b8b;
+  --color-faint: #7a7a7a;
 
   /* акцент */
   --color-accent: #4ade80;
