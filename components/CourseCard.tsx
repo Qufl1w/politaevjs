@@ -30,7 +30,7 @@ export default function CourseCard({
       <div className="flex items-start justify-between gap-3">
         <span
           aria-hidden
-          className="grid size-10 shrink-0 place-items-center rounded-lg border border-accent-line/60 bg-accent-soft text-[11px] font-semibold tracking-wide text-accent uppercase"
+          className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg border border-accent-line/60 bg-accent-soft px-2.5 text-xs font-semibold tracking-wide text-accent uppercase"
         >
           {getCourseTag(course.id)}
         </span>
@@ -42,13 +42,13 @@ export default function CourseCard({
           {course.title}
         </h3>
         {variant === 'full' && course.description && (
-          <p className="line-clamp-3 text-[13px] leading-relaxed text-faint">
+          <p className="line-clamp-3 text-sm leading-relaxed text-faint">
             {course.description}
           </p>
         )}
       </div>
 
-      <span className="flex items-center gap-1.5 text-[13px] text-accent/80 transition-colors group-hover:text-accent">
+      <span className="flex items-center gap-1.5 text-sm text-accent/80 transition-colors group-hover:text-accent">
         Перейти
         <span
           aria-hidden

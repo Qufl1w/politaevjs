@@ -10,16 +10,6 @@ export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
   const allCourses = await getCoursesWithLessonCount()
-  const totalLessons = allCourses.reduce(
-    (sum, course) => sum + course.lessonCount,
-    0,
-  )
-
-  const stats = [
-    { value: allCourses.length, label: 'курсов' },
-    { value: totalLessons, label: 'уроков' },
-  ]
-
   return (
     <main className="flex min-h-dvh flex-col">
       <Navbar />
@@ -51,7 +41,7 @@ export default async function HomePage() {
             <br className="hidden sm:block" /> с нуля до профи
           </h1>
 
-          <p className="mx-auto mt-5 max-w-md text-[15px] leading-relaxed text-pretty text-subtle sm:text-base">
+          <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-pretty text-subtle sm:text-[17px]">
             Практические курсы по JavaScript, Node.js, Express и современной
             бэкенд-разработке
           </p>
@@ -70,27 +60,9 @@ export default async function HomePage() {
             </ButtonLink>
           </div>
 
-          <p className="mt-5 text-[13px] text-faint">
-            Все курсы бесплатно · ИИ-ассистент отвечает по материалам уроков
+          <p className="mt-5 text-sm text-faint">
+            ИИ-ассистент отвечает по материалам уроков
           </p>
-        </Container>
-      </section>
-
-      {/* Статистика */}
-      <section aria-label="Платформа в цифрах" className="pt-10">
-        <Container>
-          <dl className="mx-auto flex max-w-sm divide-x divide-line overflow-hidden rounded-2xl border border-line bg-surface/60">
-            {stats.map((stat) => (
-              <div key={stat.label} className="flex-1 px-4 py-5 text-center">
-                <dt className="text-2xl font-medium text-fg tabular-nums sm:text-3xl">
-                  {stat.value}
-                </dt>
-                <dd className="mt-1 text-xs text-subtle sm:text-sm">
-                  {stat.label}
-                </dd>
-              </div>
-            ))}
-          </dl>
         </Container>
       </section>
 
@@ -102,7 +74,7 @@ export default async function HomePage() {
               <h2 className="text-2xl font-medium tracking-tight text-fg">
                 Популярные курсы
               </h2>
-              <p className="mt-1 text-sm text-subtle">
+              <p className="mt-1 text-[15px] text-subtle">
                 Начни с основ или сразу перейди к практике
               </p>
             </div>
@@ -131,11 +103,11 @@ export default async function HomePage() {
       {/* CTA */}
       <section className="pb-16">
         <Container>
-          <div className="flex flex-col items-center border-t border-line pt-12 text-center">
+          <div className="flex flex-col items-center pt-14 text-center">
             <h2 className="text-xl font-medium text-balance text-fg sm:text-2xl">
               Начни учиться сегодня
             </h2>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-subtle">
+            <p className="mt-2.5 max-w-md text-[15px] leading-relaxed text-subtle">
               Все курсы бесплатные. Создай аккаунт за 30 секунд — доступ
               откроется сразу, подтверждение почты не нужно.
             </p>

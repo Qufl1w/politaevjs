@@ -25,7 +25,7 @@ export default async function CoursesPage() {
           <h1 className="text-3xl font-medium tracking-tight text-balance text-fg sm:text-4xl">
             Все <span className="text-accent">курсы</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-subtle">
+          <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-subtle">
             Выбери курс и начни учиться прямо сейчас
           </p>
         </Container>
@@ -39,7 +39,7 @@ export default async function CoursesPage() {
             </p>
           ) : (
             <>
-              <p className="mb-5 text-[13px] text-faint">
+              <p className="mb-5 text-sm text-faint">
                 {allCourses.length} курсов · доступ бесплатный
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

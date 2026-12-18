@@ -133,7 +133,7 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
         className="chat-scroll flex flex-1 flex-col gap-2.5 overflow-y-auto px-3 py-3"
       >
         {messages.length === 0 && (
-          <p className="mt-6 px-2 text-center text-[13px] leading-relaxed text-faint">
+          <p className="mt-6 px-2 text-center text-sm leading-relaxed text-faint">
             Спросите что угодно из материалов курса — ассистент ответит только по
             ним и не будет выдумывать.
           </p>
@@ -166,7 +166,7 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
             <div
               key={index}
               className={cn(
-                'animate-rise max-w-[85%] rounded-xl px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap',
+                'animate-rise max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap',
                 isUser
                   ? 'self-end rounded-br-md bg-accent text-accent-fg'
                   : 'self-start rounded-bl-md bg-surface-2 text-fg-soft',
@@ -194,12 +194,12 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
             onChange={(event) => setInput(event.target.value)}
             placeholder="Задать вопрос…"
             aria-label="Вопрос к ИИ-ассистенту"
-            className="w-full rounded-lg border border-line-strong bg-canvas py-2 pr-12 pl-3 text-[13px] text-fg-soft placeholder:text-faint transition-colors focus:border-accent/50 focus:ring-4 focus:ring-accent/10 focus:outline-none"
+            className="w-full rounded-lg border border-line-strong bg-canvas py-2 pr-12 pl-3 text-sm text-fg-soft placeholder:text-faint transition-colors focus:border-accent/50 focus:ring-4 focus:ring-accent/10 focus:outline-none"
           />
           {input.length > MAX_LENGTH - 60 && (
             <span
               aria-hidden
-              className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] tabular-nums text-faint"
+              className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs tabular-nums text-faint"
             >
               {MAX_LENGTH - input.length}
             </span>

@@ -8,18 +8,21 @@ export default function SiteFooter({
 }) {
   return (
     <footer className="mt-auto border-t border-line">
-      <Container className="flex items-center justify-between gap-4 py-4">
-        <span className="text-[13px] text-faint">
+      <Container className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4">
+        <span aria-hidden />
+        <span className="text-sm text-faint">
           PolitaevJS © {new Date().getFullYear()}
         </span>
-        {right && (
-          <Link
-            href={right.href}
-            className="text-[13px] text-muted transition-colors hover:text-accent"
-          >
-            {right.label} →
-          </Link>
-        )}
+        <div className="justify-self-end">
+          {right && (
+            <Link
+              href={right.href}
+              className="text-sm text-muted transition-colors hover:text-accent"
+            >
+              {right.label} →
+            </Link>
+          )}
+        </div>
       </Container>
     </footer>
   )

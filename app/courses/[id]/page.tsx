@@ -63,7 +63,7 @@ export default async function CoursePage({ params }: PageProps) {
         <Container className="py-3">
           <Link
             href="/courses"
-            className="text-[13px] text-subtle transition-colors hover:text-fg"
+            className="text-sm text-subtle transition-colors hover:text-fg"
           >
             ← Все курсы
           </Link>
@@ -81,14 +81,14 @@ export default async function CoursePage({ params }: PageProps) {
             </h1>
 
             {course.description && (
-              <p className="mt-3 max-w-2xl text-[15px] leading-7 text-subtle">
+              <p className="mt-3 max-w-2xl text-base leading-7 text-subtle">
                 {course.description}
               </p>
             )}
 
             <div className="mt-9 flex items-baseline justify-between gap-4 border-b border-line pb-3">
               <h2 className="text-lg font-medium text-fg">Программа курса</h2>
-              <span className="text-[13px] text-faint">
+              <span className="text-sm text-faint">
                 {courseLessons.length} уроков
               </span>
             </div>
@@ -129,11 +129,11 @@ export default async function CoursePage({ params }: PageProps) {
           {/* Правая часть */}
           <Card className="p-5 sm:p-6 lg:sticky lg:top-20">
             <p className="text-2xl font-medium text-accent">Бесплатно</p>
-            <p className="mt-1 text-[13px] text-faint">
+            <p className="mt-1 text-sm text-faint">
               Полный доступ к курсу
             </p>
 
-            <dl className="mt-5 flex flex-col gap-2.5 border-y border-line py-4 text-[13px]">
+            <dl className="mt-5 flex flex-col gap-2.5 border-y border-line py-4 text-sm">
               <div className="flex items-center justify-between">
                 <dt className="text-faint">Уроков</dt>
                 <dd className="text-fg-soft tabular-nums">
@@ -155,7 +155,7 @@ export default async function CoursePage({ params }: PageProps) {
             </ButtonLink>
             <Link
               href="/login"
-              className="mt-3 block text-center text-[13px] text-muted transition-colors hover:text-fg"
+              className="mt-3 block text-center text-sm text-muted transition-colors hover:text-fg"
             >
               Уже записан? Войти
             </Link>

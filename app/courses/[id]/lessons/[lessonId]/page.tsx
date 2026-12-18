@@ -81,7 +81,7 @@ export default async function LessonPage({ params }: PageProps) {
         <Container className="py-3">
           <Link
             href={`/courses/${course.id}`}
-            className="block truncate text-[13px] text-subtle transition-colors hover:text-fg"
+            className="block truncate text-sm text-subtle transition-colors hover:text-fg"
           >
             ← {course.title}
           </Link>
@@ -89,7 +89,7 @@ export default async function LessonPage({ params }: PageProps) {
       </div>
 
       <Container size="narrow" className="flex-1 py-8 sm:py-10">
-        <p className="flex items-center gap-2 text-[13px] text-accent">
+        <p className="flex items-center gap-2 text-sm text-accent">
           <span
             aria-hidden
             className="h-px w-5 bg-accent-line"
@@ -118,7 +118,7 @@ export default async function LessonPage({ params }: PageProps) {
               href={href(prev.id)}
               className="group flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 transition-colors hover:border-accent-line hover:bg-surface-2"
             >
-              <span className="text-[11px] tracking-wide text-faint uppercase">
+              <span className="text-xs tracking-wide text-faint uppercase">
                 ← Предыдущий урок
               </span>
               <span className="truncate text-sm text-fg-soft transition-colors group-hover:text-fg">
@@ -137,7 +137,7 @@ export default async function LessonPage({ params }: PageProps) {
                 !prev && 'sm:col-start-2',
               )}
             >
-              <span className="text-[11px] tracking-wide text-accent/80 uppercase">
+              <span className="text-xs tracking-wide text-accent/80 uppercase">
                 Следующий урок →
               </span>
               <span className="truncate text-sm text-fg-soft transition-colors group-hover:text-fg">
@@ -149,7 +149,7 @@ export default async function LessonPage({ params }: PageProps) {
               href={`/courses/${course.id}`}
               className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-right transition-colors hover:border-accent-line hover:bg-surface-2"
             >
-              <span className="text-[11px] tracking-wide text-accent/80 uppercase">
+              <span className="text-xs tracking-wide text-accent/80 uppercase">
                 Курс пройден
               </span>
               <span className="truncate text-sm text-fg-soft">

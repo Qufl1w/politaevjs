@@ -41,7 +41,7 @@ export default function LoginForm() {
         <h1 className="text-2xl font-medium tracking-tight text-fg">
           Добро пожаловать
         </h1>
-        <p className="mt-1.5 text-sm text-subtle">
+        <p className="mt-1.5 text-[15px] text-subtle">
           Нет аккаунта?{' '}
           <Link
             href="/register"
@@ -80,7 +80,7 @@ export default function LoginForm() {
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-lg border border-danger-line bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger"
+            className="flex items-start gap-2 rounded-lg border border-danger-line bg-danger-soft px-3.5 py-2.5 text-sm text-danger"
           >
             <IconAlertCircle size={16} stroke={1.8} aria-hidden className="mt-px shrink-0" />
             {error}
