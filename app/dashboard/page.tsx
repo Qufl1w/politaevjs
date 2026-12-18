@@ -41,7 +41,7 @@ export default async function DashboardPage() {
             <h1 className="truncate text-2xl font-medium tracking-tight text-fg sm:text-3xl">
               Привет, <span className="text-accent">{user.name}</span>
             </h1>
-            <p className="mt-0.5 truncate text-sm text-faint">{user.email}</p>
+            <p className="mt-0.5 truncate text-[15px] text-faint">{user.email}</p>
           </div>
         </div>
 
@@ -49,7 +49,7 @@ export default async function DashboardPage() {
         <section className="mt-8">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-lg font-medium text-fg">Курсы</h2>
-            <span className="text-[13px] text-faint">
+            <span className="text-sm text-faint">
               Доступно: {allCourses.length}
             </span>
           </div>
@@ -70,7 +70,7 @@ export default async function DashboardPage() {
                       <p className="truncate text-[15px] font-medium text-fg-soft transition-colors group-hover:text-fg">
                         {course.title}
                       </p>
-                      <p className="mt-0.5 text-[13px] text-faint">
+                      <p className="mt-0.5 text-sm text-faint">
                         Уроков: {course.lessonCount}
                       </p>
                     </div>
