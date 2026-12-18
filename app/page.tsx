@@ -1,21 +1,20 @@
-import Link from 'next/link'
-import Navbar from '@/components/Navbar'
-import SiteFooter from '@/components/SiteFooter'
-import CourseCard from '@/components/CourseCard'
-import { ButtonLink } from '@/components/ui/button'
-import { Container } from '@/components/ui/container'
-import { getCoursesWithLessonCount } from '@/lib/courses'
-import { auth } from '@/auth'
+import Link from "next/link";
+import Navbar from "@/components/Navbar";
+import SiteFooter from "@/components/SiteFooter";
+import CourseCard from "@/components/CourseCard";
+import { ButtonLink } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
+import { getCoursesWithLessonCount } from "@/lib/courses";
+import { auth } from "@/auth";
 
-export const dynamic = 'force-dynamic'
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [allCourses, session] = await Promise.all([
     getCoursesWithLessonCount(),
     auth(),
   ])
-  const loggedIn = Boolean(session?.user)
-
+  const loggedIn = Boolean(session?.user);
   return (
     <main className="flex min-h-dvh flex-col">
       <Navbar />
@@ -111,21 +110,21 @@ export default async function HomePage() {
       {/* CTA */}
       <section className="pb-16">
         <Container>
-          <div className="mx-auto flex w-full max-w-4xl flex-col items-center rounded-2xl border border-line bg-surface px-6 py-10 text-center sm:px-10">
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-center rounded-2xl border border-line bg-surface px-6 py-10 text-center sm:px-10">
             <h2 className="text-xl font-medium text-balance text-fg sm:text-2xl">
-              {loggedIn ? 'Продолжай учиться' : 'Начни учиться сегодня'}
+              {loggedIn ? "Продолжай учиться" : "Начни учиться сегодня"}
             </h2>
             <p className="mt-2.5 max-w-md text-[15px] leading-relaxed text-subtle">
               {loggedIn
-                ? 'Все твои курсы — в личном кабинете.'
-                : 'Все курсы бесплатные. Создай аккаунт за 30 секунд — доступ откроется сразу, подтверждение почты не нужно.'}
+                ? "Все твои курсы — в личном кабинете."
+                : "Все курсы бесплатные. Создай аккаунт за 30 секунд — доступ откроется сразу, подтверждение почты не нужно."}
             </p>
             <ButtonLink
-              href={loggedIn ? '/dashboard' : '/register'}
+              href={loggedIn ? "/dashboard" : "/register"}
               size="lg"
               className="mt-5"
             >
-              {loggedIn ? 'Продолжить обучение' : 'Зарегистрироваться'}
+              {loggedIn ? "Продолжить обучение" : "Зарегистрироваться"}
             </ButtonLink>
           </div>
         </Container>
@@ -133,5 +132,5 @@ export default async function HomePage() {
 
       <SiteFooter />
     </main>
-  )
+  );
 }
