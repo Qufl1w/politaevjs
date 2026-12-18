@@ -97,6 +97,25 @@
     outline-offset: 2px;
   }
 
+  /* убираем 300ms-задержку тапа и двойной тап-зум на кнопках/ссылках */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
+  /* iOS Safari зумит страницу при фокусе в поле с font-size < 16px */
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
