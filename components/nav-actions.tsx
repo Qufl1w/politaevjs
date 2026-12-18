@@ -34,7 +34,7 @@ export default function NavActions({ loggedIn }: { loggedIn: boolean }) {
     pathname === href || pathname.startsWith(`${href}/`)
 
   return (
-    <>
+    <div className="ml-auto flex items-center gap-2 sm:gap-3">
       <nav
         aria-label="Основная навигация"
         className="hidden items-center gap-1 sm:flex"
@@ -118,6 +118,6 @@ export default function NavActions({ loggedIn }: { loggedIn: boolean }) {
           </nav>
         </div>
       )}
-    </>
+    </div>
   )
 }
