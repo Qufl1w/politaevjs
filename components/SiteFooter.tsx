@@ -12,15 +12,13 @@ export default function SiteFooter({
         <span className="text-[13px] text-faint">
           PolitaevJS © {new Date().getFullYear()}
         </span>
-        {right ? (
+        {right && (
           <Link
             href={right.href}
             className="text-[13px] text-muted transition-colors hover:text-accent"
           >
             {right.label} →
           </Link>
-        ) : (
-          <span className="text-[13px] text-faint">Сделано для JS-разработчиков</span>
         )}
       </Container>
     </footer>

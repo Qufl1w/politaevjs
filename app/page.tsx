@@ -18,7 +18,6 @@ export default async function HomePage() {
   const stats = [
     { value: allCourses.length, label: 'курсов' },
     { value: totalLessons, label: 'уроков' },
-    { value: '0 ₽', label: 'доступ' },
   ]
 
   return (
@@ -72,20 +71,17 @@ export default async function HomePage() {
           </div>
 
           <p className="mt-5 text-[13px] text-faint">
-            Бесплатно · без карты · ИИ-ассистент по материалам уроков
+            Все курсы бесплатно · ИИ-ассистент отвечает по материалам уроков
           </p>
         </Container>
       </section>
 
       {/* Статистика */}
-      <section
-        aria-label="Платформа в цифрах"
-        className="border-b border-line bg-surface/40"
-      >
+      <section aria-label="Платформа в цифрах" className="pt-10">
         <Container>
-          <dl className="grid grid-cols-3 divide-x divide-line">
+          <dl className="mx-auto flex max-w-sm divide-x divide-line overflow-hidden rounded-2xl border border-line bg-surface/60">
             {stats.map((stat) => (
-              <div key={stat.label} className="px-2 py-6 text-center">
+              <div key={stat.label} className="flex-1 px-4 py-5 text-center">
                 <dt className="text-2xl font-medium text-fg tabular-nums sm:text-3xl">
                   {stat.value}
                 </dt>
@@ -135,23 +131,15 @@ export default async function HomePage() {
       {/* CTA */}
       <section className="pb-16">
         <Container>
-          <div className="relative overflow-hidden rounded-2xl border border-line bg-surface px-6 py-10 text-center sm:px-10">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 -top-24 h-48 bg-[radial-gradient(50%_100%_at_50%_100%,rgba(74,222,128,0.16),transparent)]"
-            />
-            <h2 className="relative text-xl font-medium text-balance text-fg sm:text-2xl">
+          <div className="flex flex-col items-center border-t border-line pt-12 text-center">
+            <h2 className="text-xl font-medium text-balance text-fg sm:text-2xl">
               Начни учиться сегодня
             </h2>
-            <p className="relative mx-auto mt-2 max-w-sm text-sm leading-relaxed text-subtle">
-              Регистрация занимает около 30 секунд, подтверждение почты не
-              требуется
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-subtle">
+              Все курсы бесплатные. Создай аккаунт за 30 секунд — доступ
+              откроется сразу, подтверждение почты не нужно.
             </p>
-            <ButtonLink
-              href="/register"
-              size="lg"
-              className="relative mt-6 w-full sm:w-auto"
-            >
+            <ButtonLink href="/register" size="lg" className="mt-5">
               Зарегистрироваться
             </ButtonLink>
           </div>
