@@ -111,7 +111,7 @@ export default async function HomePage() {
       {/* CTA */}
       <section className="pb-16">
         <Container>
-          <div className="flex flex-col items-center rounded-2xl border border-line bg-surface px-6 py-10 text-center sm:px-10">
+          <div className="mx-auto flex w-full max-w-4xl flex-col items-center rounded-2xl border border-line bg-surface px-6 py-10 text-center sm:px-10">
             <h2 className="text-xl font-medium text-balance text-fg sm:text-2xl">
               {loggedIn ? 'Продолжай учиться' : 'Начни учиться сегодня'}
             </h2>
