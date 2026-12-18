@@ -74,7 +74,7 @@ export default async function HomePage() {
       </section>
 
       {/* Курсы */}
-      <section className="flex-1 pt-4 pb-14 sm:pt-6 sm:pb-16">
+      <section className="flex-1 pt-4 pb-10 sm:pt-6 sm:pb-12">
         <Container>
           <div className="text-center">
             <h2 className="text-2xl font-medium tracking-tight text-fg">
@@ -111,7 +111,7 @@ export default async function HomePage() {
       {/* CTA */}
       <section className="pb-16">
         <Container>
-          <div className="flex flex-col items-center pt-14 text-center">
+          <div className="flex flex-col items-center rounded-2xl border border-line bg-surface px-6 py-10 text-center sm:px-10">
             <h2 className="text-xl font-medium text-balance text-fg sm:text-2xl">
               {loggedIn ? 'Продолжай учиться' : 'Начни учиться сегодня'}
             </h2>
