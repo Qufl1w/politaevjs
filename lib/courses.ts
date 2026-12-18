@@ -24,7 +24,3 @@ export async function getCoursesWithLessonCount() {
     lessonCount: allLessons.filter((l) => l.courseId === course.id).length,
   }))
 }
-
-export type CourseWithLessonCount = Awaited<
-  ReturnType<typeof getCoursesWithLessonCount>
->[number]

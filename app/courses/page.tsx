@@ -40,7 +40,7 @@ export default async function CoursesPage() {
           ) : (
             <>
               <p className="mb-5 text-sm text-faint">
-                {allCourses.length} курсов · доступ бесплатный
+                Всего курсов: {allCourses.length} · доступ бесплатный
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {allCourses.map((course) => (
