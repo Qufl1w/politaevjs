@@ -1,31 +1,29 @@
 import Link from 'next/link'
 import { auth } from '@/auth'
-import LogoutButton from '@/app/dashboard/logout-button'
+import NavActions from '@/components/nav-actions'
 
 export default async function Navbar() {
   const session = await auth()
-  const loggedIn = Boolean(session?.user)
 
   return (
-    <nav style={{ background: '#141414', borderBottom: '0.5px solid #1e1e1e', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ width: 9, height: 9, background: '#4ade80' }} />
-        <Link href="/" style={{ fontSize: 16, fontWeight: 500, color: '#4ade80', textDecoration: 'none' }}>PolitaevJS</Link>
+    <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-md">
+      <div className="relative mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link
+          href="/"
+          aria-label="PolitaevJS — на главную"
+          className="group flex items-center gap-2.5 rounded-md"
+        >
+          <span
+            aria-hidden
+            className="size-2.5 rounded-[2px] bg-accent shadow-[0_0_10px_rgba(74,222,128,0.55)] transition-shadow group-hover:shadow-[0_0_16px_rgba(74,222,128,0.8)]"
+          />
+          <span className="text-[15px] font-semibold tracking-tight text-fg">
+            PolitaevJS
+          </span>
+        </Link>
+
+        <NavActions loggedIn={Boolean(session?.user)} />
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-        <Link href="/courses" style={{ fontSize: 16, color: '#888', textDecoration: 'none' }}>Курсы</Link>
-        {loggedIn ? (
-          <>
-            <Link href="/dashboard" style={{ fontSize: 16, color: '#888', textDecoration: 'none' }}>Кабинет</Link>
-            <LogoutButton />
-          </>
-        ) : (
-          <>
-            <Link href="/login" style={{ fontSize: 16, color: '#888', textDecoration: 'none' }}>Войти</Link>
-            <Link href="/register" style={{ fontSize: 16, color: '#0f0f0f', background: '#4ade80', padding: '6px 14px', borderRadius: 6, fontWeight: 500, textDecoration: 'none' }}>Начать</Link>
-          </>
-        )}
-      </div>
-    </nav>
+    </header>
   )
 }

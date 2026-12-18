@@ -1,29 +1,33 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { courses, lessons } from '@/lib/db/schema'
 import Navbar from '@/components/Navbar'
+import SiteFooter from '@/components/SiteFooter'
 import ChatWidget from '@/components/ChatWidget'
+import { Container } from '@/components/ui/container'
+import { cn } from '@/lib/utils'
 
-export default async function LessonPage({
-  params,
-}: {
-  params: Promise<{ id: string; lessonId: string }>
-}) {
-  const { id, lessonId } = await params
+type PageProps = { params: Promise<{ id: string; lessonId: string }> }
+
+async function loadLesson(id: string, lessonId: string) {
   const courseId = Number(id)
   const lessonNumber = Number(lessonId)
 
-  if (!Number.isInteger(courseId) || courseId < 1 || !Number.isInteger(lessonNumber) || lessonNumber < 1) {
-    redirect('/courses')
+  if (
+    !Number.isInteger(courseId) ||
+    courseId < 1 ||
+    !Number.isInteger(lessonNumber) ||
+    lessonNumber < 1
+  ) {
+    return null
   }
 
   const courseRows = await db.select().from(courses).where(eq(courses.id, courseId))
   const course = courseRows[0]
-  if (!course) {
-    redirect('/courses')
-  }
+  if (!course) return null
 
   const courseLessons = await db
     .select()
@@ -31,50 +35,132 @@ export default async function LessonPage({
     .where(eq(lessons.courseId, courseId))
     .orderBy(lessons.order)
 
-  const index = courseLessons.findIndex((l) => l.id === lessonNumber)
-  if (index === -1) {
-    redirect(`/courses/${courseId}`)
+  const index = courseLessons.findIndex((lesson) => lesson.id === lessonNumber)
+  if (index === -1) return null
+
+  return {
+    course,
+    lesson: courseLessons[index],
+    index,
+    total: courseLessons.length,
+    prev: courseLessons[index - 1],
+    next: courseLessons[index + 1],
+  }
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { id, lessonId } = await params
+  const data = await loadLesson(id, lessonId)
+
+  if (!data) return { title: 'Урок не найден' }
+
+  return {
+    title: data.lesson.title,
+    description: `Урок ${data.index + 1} курса «${data.course.title}» на PolitaevJS`,
+  }
+}
+
+export default async function LessonPage({ params }: PageProps) {
+  const { id, lessonId } = await params
+  const data = await loadLesson(id, lessonId)
+
+  if (!data) {
+    redirect(`/courses/${id}`)
   }
 
-  const lesson = courseLessons[index]
-  const prev = courseLessons[index - 1]
-  const next = courseLessons[index + 1]
+  const { course, lesson, index, total, prev, next } = data
+  const href = (lessonId: number) => `/courses/${course.id}/lessons/${lessonId}`
 
   return (
-    <main style={{ background: '#0f0f0f', minHeight: '100vh', fontFamily: 'sans-serif', display: 'flex', flexDirection: 'column' }}>
-      {/* Навбар */}
+    <main className="flex min-h-dvh flex-col">
       <Navbar />
 
-      <div style={{ padding: '16px 24px', borderBottom: '0.5px solid #1a1a1a' }}>
-        <Link href={`/courses/${course.id}`} style={{ fontSize: 13, color: '#555', textDecoration: 'none' }}>← {course.title}</Link>
+      <div className="border-b border-line">
+        <Container className="py-3">
+          <Link
+            href={`/courses/${course.id}`}
+            className="block truncate text-[13px] text-subtle transition-colors hover:text-fg"
+          >
+            ← {course.title}
+          </Link>
+        </Container>
       </div>
 
-      <div style={{ maxWidth: 720, margin: '0 auto', padding: '40px 24px', width: '100%', flex: 1 }}>
-        <div style={{ fontSize: 13, color: '#4ade80', marginBottom: 8 }}>
-          Урок {index + 1} из {courseLessons.length}
-        </div>
-        <h1 style={{ fontSize: 30, fontWeight: 500, color: '#f0f0f0', marginBottom: 24, lineHeight: 1.3 }}>{lesson.title}</h1>
-        <div style={{ fontSize: 16, color: '#c8c8c8', lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>
-          {lesson.content ?? 'Материал урока скоро появится'}
-        </div>
+      <Container size="narrow" className="flex-1 py-8 sm:py-10">
+        <p className="flex items-center gap-2 text-[13px] text-accent">
+          <span
+            aria-hidden
+            className="h-px w-5 bg-accent-line"
+          />
+          Урок {index + 1} из {total}
+        </p>
 
-        <div style={{ maxWidth: 320, marginTop: 32 }}>
+        <h1 className="mt-3 text-2xl leading-tight font-medium tracking-tight text-balance text-fg sm:text-[32px]">
+          {lesson.title}
+        </h1>
+
+        <article className="mt-6 border-t border-line pt-6 text-[15px] leading-8 whitespace-pre-wrap text-fg-soft/90 sm:text-base">
+          {lesson.content ?? 'Материал урока скоро появится'}
+        </article>
+
+        <div className="mt-8 max-w-sm border-t border-line pt-6">
           <ChatWidget courseId={id} />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 48, gap: 12 }}>
+        <nav
+          aria-label="Навигация по урокам"
+          className="mt-12 grid gap-3 border-t border-line pt-6 sm:grid-cols-2"
+        >
           {prev ? (
-            <Link href={`/courses/${course.id}/lessons/${prev.id}`} style={{ fontSize: 14, color: '#888', textDecoration: 'none' }}>← {prev.title}</Link>
-          ) : <span />}
-          {next ? (
-            <Link href={`/courses/${course.id}/lessons/${next.id}`} style={{ fontSize: 14, color: '#4ade80', textDecoration: 'none' }}>{next.title} →</Link>
-          ) : <span />}
-        </div>
-      </div>
+            <Link
+              href={href(prev.id)}
+              className="group flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 transition-colors hover:border-accent-line hover:bg-surface-2"
+            >
+              <span className="text-[11px] tracking-wide text-faint uppercase">
+                ← Предыдущий урок
+              </span>
+              <span className="truncate text-sm text-fg-soft transition-colors group-hover:text-fg">
+                {prev.title}
+              </span>
+            </Link>
+          ) : (
+            <span aria-hidden className="hidden sm:block" />
+          )}
 
-      <footer style={{ padding: '16px 24px', display: 'flex', justifyContent: 'center', borderTop: '0.5px solid #1a1a1a' }}>
-        <span style={{ fontSize: 14, color: '#444' }}>PolitaevJS © 2026</span>
-      </footer>
+          {next ? (
+            <Link
+              href={href(next.id)}
+              className={cn(
+                'group flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-right transition-colors hover:border-accent-line hover:bg-surface-2',
+                !prev && 'sm:col-start-2',
+              )}
+            >
+              <span className="text-[11px] tracking-wide text-accent/80 uppercase">
+                Следующий урок →
+              </span>
+              <span className="truncate text-sm text-fg-soft transition-colors group-hover:text-fg">
+                {next.title}
+              </span>
+            </Link>
+          ) : (
+            <Link
+              href={`/courses/${course.id}`}
+              className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-right transition-colors hover:border-accent-line hover:bg-surface-2"
+            >
+              <span className="text-[11px] tracking-wide text-accent/80 uppercase">
+                Курс пройден
+              </span>
+              <span className="truncate text-sm text-fg-soft">
+                Вернуться к программе →
+              </span>
+            </Link>
+          )}
+        </nav>
+      </Container>
+
+      <SiteFooter />
     </main>
   )
 }

@@ -13,7 +13,7 @@
 - **ORM:** Drizzle ORM
 - **Authentication:** Auth.js (NextAuth v5, Credentials Provider)
 - **AI/LLM:** RAG-пайплайн с косинусным сходством. эмбеддинги: Gemini API (`gemini-embedding-001`, 768). ответы: локальная Ollama или Groq (`openai/gpt-oss-120b`), переключается переменной `LLM_PROVIDER`
-- **Styling:** инлайн-стили (CSS-in-JS)
+- **Styling:** Tailwind CSS v4 (дизайн-токены в `app/globals.css`), шрифт Geist через `next/font`
 - **Environment:** Docker Compose (локальное развертывание БД)
 - **Hosting:** Vercel (приложение) + Neon (облачный PostgreSQL с pgvector)
 
@@ -30,8 +30,16 @@
 
 - `/app` - маршрутизация, страницы и API-эндпоинты (Next.js App Router)
 - `/components` - переиспользуемые UI-компоненты
+- `/components/ui` - примитивы дизайн-системы: `Button`/`ButtonLink`, `Card`, `Field`, `Badge`, `Container`
 - `/lib` - утилиты, конфигурация базы данных, вызовы Gemini API для эмбеддингов
 - `/scripts` - скрипты для наполнения базы, эмбеддингов и проверки качества (eval)
+
+## UI и стили
+
+- цвета и типографика заданы токенами в `app/globals.css` (`@theme`): вместо хардкода в компонентах используются классы вида `bg-surface`, `text-muted`, `border-line`, `text-accent`
+- общие блоки вынесены в компоненты: `Navbar` (с мобильным меню и активным пунктом), `SiteFooter`, `CourseCard`, `ChatWidget`
+- тёмная тема зафиксирована через `color-scheme: dark`, вёрстка адаптивная: одна колонка на мобильных, сетка от `sm`, у интерактивных элементов есть `hover`/`focus-visible`
+- анимация отключается при `prefers-reduced-motion`, у чата и форм есть `aria`-атрибуты и подписи полей
 
 ## Качество ответов
 
