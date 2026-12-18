@@ -32,7 +32,7 @@ export default async function HomePage() {
           className="grid-lines pointer-events-none absolute inset-0"
         />
 
-        <Container className="relative py-16 text-center sm:py-20 lg:py-24">
+        <Container className="relative pt-14 pb-6 text-center sm:pt-20 sm:pb-8 lg:pt-24 lg:pb-10">
           <span className="inline-flex items-center gap-2 rounded-full border border-accent-line/70 bg-accent-soft/70 px-3 py-1 text-[13px] text-accent">
             <span
               aria-hidden
@@ -74,7 +74,7 @@ export default async function HomePage() {
       </section>
 
       {/* Курсы */}
-      <section className="flex-1 py-14 sm:py-16">
+      <section className="flex-1 pt-4 pb-14 sm:pt-6 sm:pb-16">
         <Container>
           <div className="text-center">
             <h2 className="text-2xl font-medium tracking-tight text-fg">
