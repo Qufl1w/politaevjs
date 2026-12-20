@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import Navbar from '@/components/Navbar'
 import SiteFooter from '@/components/SiteFooter'
 import CourseCard from '@/components/CourseCard'
@@ -49,10 +50,19 @@ export default async function CoursesPage() {
               </div>
             </>
           )}
+
+          <div className="mt-6 flex justify-end">
+            <Link
+              href="/"
+              className="text-sm text-muted transition-colors hover:text-accent"
+            >
+              На главную →
+            </Link>
+          </div>
         </Container>
       </section>
 
-      <SiteFooter right={{ href: '/', label: 'На главную' }} />
+      <SiteFooter />
     </main>
   )
 }
