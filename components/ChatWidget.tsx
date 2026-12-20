@@ -94,7 +94,7 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
         onClick={() => setOpen(true)}
         className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent-line px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:border-accent/40 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <IconMessage2 size={18} stroke={1.8} aria-hidden />
+        <IconMessage2 size={18} stroke={1.8} aria-hidden suppressHydrationWarning />
         Задать вопрос ИИ
       </button>
     )
@@ -123,7 +123,7 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
           aria-label="Закрыть чат"
           className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg"
         >
-          <IconX size={16} stroke={2} />
+          <IconX size={16} stroke={2} suppressHydrationWarning />
         </button>
       </div>
 
@@ -211,7 +211,7 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
           aria-label="Отправить вопрос"
           className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-fg transition-[filter] hover:brightness-110 disabled:pointer-events-none disabled:opacity-40"
         >
-          <IconArrowUp size={18} stroke={2.2} />
+          <IconArrowUp size={18} stroke={2.2} suppressHydrationWarning />
         </button>
       </form>
     </div>
