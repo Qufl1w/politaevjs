@@ -75,9 +75,9 @@ export default function NavActions({ loggedIn }: { loggedIn: boolean }) {
         className="-mr-1 grid size-11 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg sm:hidden"
       >
         {open ? (
-          <IconX size={20} stroke={1.8} aria-hidden />
+          <IconX size={20} stroke={1.8} aria-hidden suppressHydrationWarning />
         ) : (
-          <IconMenu2 size={20} stroke={1.8} aria-hidden />
+          <IconMenu2 size={20} stroke={1.8} aria-hidden suppressHydrationWarning />
         )}
       </button>
 
