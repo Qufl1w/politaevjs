@@ -38,7 +38,7 @@ export default async function DashboardPage() {
             {initial}
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-medium tracking-tight text-fg sm:text-3xl">
+            <h1 className="line-clamp-2 text-xl leading-snug font-medium tracking-tight break-words text-fg sm:text-2xl">
               Привет, <span className="text-accent">{user.name}</span>
             </h1>
             <p className="mt-0.5 truncate text-[15px] text-faint">{user.email}</p>

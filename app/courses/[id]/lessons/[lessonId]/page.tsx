@@ -101,7 +101,7 @@ export default async function LessonPage({ params }: PageProps) {
           {lesson.title}
         </h1>
 
-        <article className="mt-6 border-t border-line pt-6 text-[15px] leading-8 whitespace-pre-wrap text-fg-soft/90 sm:text-base">
+        <article className="mt-6 border-t border-line pt-6 text-[15px] leading-8 break-words whitespace-pre-wrap text-fg-soft/90 sm:text-base">
           {lesson.content ?? 'Материал урока скоро появится'}
         </article>
 

@@ -82,7 +82,7 @@ export default function LoginForm() {
             role="alert"
             className="flex items-start gap-2 rounded-lg border border-danger-line bg-danger-soft px-3.5 py-2.5 text-sm text-danger"
           >
-            <IconAlertCircle size={16} stroke={1.8} aria-hidden className="mt-px shrink-0" />
+            <IconAlertCircle size={16} stroke={1.8} aria-hidden className="mt-px shrink-0" suppressHydrationWarning />
             {error}
           </div>
         )}
@@ -94,7 +94,7 @@ export default function LoginForm() {
           className="mt-2 w-full"
         >
           {loading && (
-            <IconLoader2 size={16} stroke={2} aria-hidden className="animate-spin" />
+            <IconLoader2 size={16} stroke={2} aria-hidden className="animate-spin" suppressHydrationWarning />
           )}
           {loading ? 'Загрузка…' : 'Войти'}
         </Button>
