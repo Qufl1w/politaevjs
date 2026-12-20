@@ -96,7 +96,7 @@ export default async function HomePage() {
             </div>
           )}
 
-          <div className="mt-6 flex justify-end">
+          <div className="mt-4 flex justify-end">
             <Link
               href="/courses"
               className="text-sm text-muted transition-colors hover:text-accent"

@@ -51,7 +51,7 @@ export default async function CoursesPage() {
             </>
           )}
 
-          <div className="mt-6 flex justify-end">
+          <div className="mt-4 flex justify-end">
             <Link
               href="/"
               className="text-sm text-muted transition-colors hover:text-accent"
