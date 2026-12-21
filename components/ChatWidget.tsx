@@ -1,10 +1,34 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { IconArrowUp, IconMessage2, IconX } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 
-type Message = { role: 'user' | 'bot'; text: string }
+type Source = {
+  courseId: number
+  courseTitle: string
+  lessonId: number
+  lessonTitle: string
+}
+
+type Message = { role: 'user' | 'bot'; text: string; sources?: Source[] }
+
+function readSources(header: string | null): Source[] {
+  if (!header) return []
+  try {
+    const data = JSON.parse(decodeURIComponent(header))
+    if (!Array.isArray(data)) return []
+    return data.filter((source) =>
+      Number.isInteger(source?.courseId) &&
+      Number.isInteger(source.lessonId) &&
+      typeof source.courseTitle === 'string' &&
+      typeof source.lessonTitle === 'string'
+    )
+  } catch {
+    return []
+  }
+}
 
 const MAX_LENGTH = 300
 
@@ -60,18 +84,23 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
         throw new Error('Сервер ответил ошибкой')
       }
 
+      const sources = readSources(res.headers.get('X-Sources'))
       const reader = res.body!.getReader()
       const decoder = new TextDecoder()
       while (true) {
         const { done, value } = await reader.read()
-        if (done) break
-        const chunk = decoder.decode(value)
+        const chunk = decoder.decode(value, { stream: !done })
+        if (done && !chunk && !sources.length) break
         setMessages((m) => {
           const copy = [...m]
           const last = copy[copy.length - 1]
-          copy[copy.length - 1] = { ...last, text: last.text + chunk }
+          const text = last.text + chunk
+          const showSources = done && sources.length > 0 &&
+            !/нет прямого ответа|Ассистент сейчас (перегружен|недоступен)/i.test(text)
+          copy[copy.length - 1] = { ...last, text, sources: showSources ? sources : undefined }
           return copy
         })
+        if (done) break
       }
     } catch {
       setMessages((m) => {
@@ -173,6 +202,20 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
               )}
             >
               {message.text}
+              {!isUser && message.sources && (
+                <div className="mt-2 space-y-1 border-t border-line pt-2 text-xs whitespace-normal">
+                  <p className="font-medium text-muted">Источники</p>
+                  {message.sources.map((source) => (
+                    <Link
+                      key={source.lessonId}
+                      href={`/courses/${source.courseId}/lessons/${source.lessonId}`}
+                      className="block text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      {source.courseTitle} — {source.lessonTitle}
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           )
         })}

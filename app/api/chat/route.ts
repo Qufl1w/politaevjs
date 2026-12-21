@@ -235,28 +235,44 @@ function isAboutCourse(question: string): boolean {
   return false;
 }
 
-function streamResponse(question: string, systemPrompt: string): Response {
+function serviceError(e: unknown) {
+  console.error(e);
+  return String(e).includes(" 429 ") || String(e).includes(" 503 ")
+    ? "Ассистент сейчас перегружен, попробуйте через минуту."
+    : "Ассистент сейчас недоступен, попробуйте позже.";
+}
+
+async function streamResponse(question: string, systemPrompt: string, sourcesHeader?: string) {
+  const answer = streamChatAnswer(question, systemPrompt);
+  const headers = new Headers({ "Content-Type": "text/plain; charset=utf-8" });
+  let firstToken = "";
+  if (sourcesHeader) {
+    // До первого фрагмента ещё можно вернуть ошибку без X-Sources.
+    try {
+      const first = await answer.next();
+      if (first.done) return textResponse("", 200);
+      firstToken = first.value;
+      headers.set("X-Sources", sourcesHeader);
+    } catch (e) {
+      return textResponse(serviceError(e), 200);
+    }
+  }
+
   const stream = new ReadableStream({
     async start(controller) {
       const encoder = new TextEncoder();
       try {
-        for await (const token of streamChatAnswer(question, systemPrompt)) {
+        if (firstToken) controller.enqueue(encoder.encode(firstToken));
+        for await (const token of answer) {
           controller.enqueue(encoder.encode(token));
         }
       } catch (e) {
-        console.error(e);
-        const msg =
-          String(e).includes(" 429 ") || String(e).includes(" 503 ")
-            ? "Ассистент сейчас перегружен, попробуйте через минуту."
-            : "Ассистент сейчас недоступен, попробуйте позже.";
-        controller.enqueue(encoder.encode(msg));
+        controller.enqueue(encoder.encode(serviceError(e)));
       }
       controller.close();
     },
   });
-  return new Response(stream, {
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
-  });
+  return new Response(stream, { headers });
 }
 
 function textResponse(text: string, status: number): Response {
@@ -370,9 +386,19 @@ export async function POST(req: NextRequest) {
   const similarity = sql<number>`1 - (${cosineDistance(lessonChunks.embedding, questionEmbedding)})`;
 
   const relevantChunks = await db
-    .select({ content: lessonChunks.content, similarity })
+    .select({
+      content: lessonChunks.content,
+      similarity,
+      source: {
+        courseId: lessons.courseId,
+        courseTitle: courses.title,
+        lessonId: lessons.id,
+        lessonTitle: lessons.title,
+      },
+    })
     .from(lessonChunks)
     .innerJoin(lessons, eq(lessonChunks.lessonId, lessons.id))
+    .innerJoin(courses, eq(lessons.courseId, courses.id))
     .where(
       and(
         gt(similarity, MIN_SIMILARITY),
@@ -393,5 +419,10 @@ export async function POST(req: NextRequest) {
 
   const context = relevantChunks.map((c) => c.content).join("\n\n---\n\n");
 
-  return streamResponse(question, buildLessonPrompt(context));
+  const sources = relevantChunks
+    .map((chunk) => chunk.source)
+    .filter((source, i, all) => all.findIndex((s) => s.lessonId === source.lessonId) === i)
+    .slice(0, 2);
+
+  return streamResponse(question, buildLessonPrompt(context), encodeURIComponent(JSON.stringify(sources)));
 }
