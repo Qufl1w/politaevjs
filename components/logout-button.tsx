@@ -16,6 +16,15 @@ export default function LogoutButton({
   const handleLogout = async () => {
     if (pending) return
     setPending(true)
+    window.dispatchEvent(new Event('chat:logout'))
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i)
+        if (key?.startsWith('chat:')) localStorage.removeItem(key)
+      }
+    } catch {
+      // Недоступное хранилище не должно блокировать выход.
+    }
     await signOut({ callbackUrl: '/' })
   }
 

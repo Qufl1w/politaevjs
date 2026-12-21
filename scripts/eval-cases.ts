@@ -37,3 +37,25 @@ export const cases = [
   { course: 3, expect: 'refuse', q: 'Кто выиграл чемпионат мира по футболу?' },
   { course: 3, expect: 'refuse', q: 'Что такое первичный ключ?' },
 ]
+
+const whileHistory = [
+  { role: 'user', content: 'Как работает цикл while?' },
+  { role: 'assistant', content: 'Цикл while повторяет блок кода, пока условие истинно.' },
+]
+const variablesHistory = [
+  { role: 'user', content: 'Чем let отличается от const?' },
+  { role: 'assistant', content: 'Переменной с let можно присвоить новое значение, а с const нельзя.' },
+]
+const expressHistory = [
+  { role: 'user', content: 'Зачем нужен Express?' },
+  { role: 'assistant', content: 'Express помогает создавать веб-серверы на Node.js.' },
+]
+
+export const dialogCases = [
+  { course: 1, history: whileHistory, q: 'А когда он остановится?', expect: 'answer' },
+  { course: 1, history: variablesHistory, q: 'Какую из них выбрать, если значение будет меняться?', expect: 'answer' },
+  { course: 2, history: expressHistory, q: 'А как на нём запустить сервер?', expect: 'answer' },
+  { course: 1, history: whileHistory, q: 'Как приготовить борщ?', expect: 'refuse' },
+  { course: 2, history: expressHistory, q: 'Кто выиграл чемпионат мира по футболу?', expect: 'refuse' },
+  { course: 1, history: variablesHistory, q: 'Что такое замыкания?', expect: 'refuse' },
+]

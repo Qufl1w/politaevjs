@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { IconArrowUp, IconMessage2, IconX } from '@tabler/icons-react'
+import { IconArrowUp, IconMessage2, IconMessagePlus, IconX } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 
 type Source = {
@@ -12,37 +12,158 @@ type Source = {
   lessonTitle: string
 }
 
-type Message = { role: 'user' | 'bot'; text: string; sources?: Source[] }
+type Message = {
+  role: 'user' | 'bot'
+  text: string
+  sources?: Source[]
+  excludeFromHistory?: boolean
+}
+
+function isSource(source: Source) {
+  return Number.isInteger(source?.courseId) &&
+    Number.isInteger(source.lessonId) &&
+    typeof source.courseTitle === 'string' &&
+    typeof source.lessonTitle === 'string'
+}
+
+function isMessage(message: Message) {
+  return (message?.role === 'user' || message?.role === 'bot') &&
+    typeof message.text === 'string' && !!message.text.trim() &&
+    (message.excludeFromHistory === undefined || typeof message.excludeFromHistory === 'boolean') &&
+    (message.sources === undefined || (Array.isArray(message.sources) && message.sources.every(isSource)))
+}
 
 function readSources(header: string | null): Source[] {
   if (!header) return []
   try {
     const data = JSON.parse(decodeURIComponent(header))
     if (!Array.isArray(data)) return []
-    return data.filter((source) =>
-      Number.isInteger(source?.courseId) &&
-      Number.isInteger(source.lessonId) &&
-      typeof source.courseTitle === 'string' &&
-      typeof source.lessonTitle === 'string'
-    )
+    return data.filter(isSource)
   } catch {
     return []
   }
 }
 
+function BotText({ text }: { text: string }) {
+  // Пока ответ стримится, последний блок кода может быть ещё открыт.
+  return text.split(/^[ \t]*```[ \t]*[\w+#.-]*[ \t]*(?:\r?\n|$)/m).map((part, index) => {
+    if (index % 2 === 1) {
+      if (!part) return null
+      return (
+        <pre key={index} className="my-2 overflow-x-auto rounded-lg bg-canvas p-2.5 text-xs leading-relaxed whitespace-pre">
+          <code>{part.trimEnd()}</code>
+        </pre>
+      )
+    }
+
+    return part.trimEnd().split(/`([^`\r\n]+)`/).map((piece, i) =>
+      i % 2 === 1
+        ? <code key={i} className="rounded bg-canvas px-1 text-[0.9em] text-fg">{piece}</code>
+        : piece
+    )
+  })
+}
+
 const MAX_LENGTH = 300
+const MAX_MESSAGES = 20
+const CHAT_TTL = 24 * 60 * 60 * 1000
+
+function removeChat(key: string) {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Чат работает и без доступа к хранилищу.
+  }
+}
 
 export default function ChatWidget({ courseId }: { courseId: string }) {
+  return <CourseChat key={courseId} courseId={courseId} />
+}
+
+function CourseChat({ courseId }: { courseId: string }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const startedAt = useRef(0)
+  const expiryTimer = useRef<number | undefined>(undefined)
+  const restored = useRef<Message[] | null>(null)
+  const request = useRef<AbortController | null>(null)
+  const key = `chat:${courseId}`
+
+  const reset = useCallback(() => {
+    window.clearTimeout(expiryTimer.current)
+    request.current?.abort()
+    restored.current = null
+    startedAt.current = 0
+    setLoading(false)
+    setMessages([])
+    setInput('')
+  }, [])
+
+  const expireChat = useCallback(() => {
+    reset()
+    removeChat(key)
+  }, [key, reset])
+
+  const startChat = useCallback((timestamp: number) => {
+    startedAt.current = timestamp
+    expiryTimer.current = window.setTimeout(expireChat, timestamp + CHAT_TTL - Date.now())
+  }, [expireChat])
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(key)
+      if (raw) {
+        const saved = JSON.parse(raw)
+        // У старых чатов известно только время последнего сохранения.
+        const timestamp = saved.startedAt ?? saved.updatedAt
+        const age = Date.now() - timestamp
+        if (Number.isFinite(timestamp) && age >= 0 && age < CHAT_TTL &&
+            Array.isArray(saved.messages) && saved.messages.every(isMessage)) {
+          startChat(timestamp)
+          restored.current = saved.messages.slice(-MAX_MESSAGES)
+        } else {
+          removeChat(key)
+        }
+      }
+    } catch {
+      removeChat(key)
+    }
+
+    function onStorage(event: StorageEvent) {
+      if ((event.key === key || event.key === null) && event.newValue === null) reset()
+    }
+    window.addEventListener('chat:logout', reset)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.clearTimeout(expiryTimer.current)
+      request.current?.abort()
+      window.removeEventListener('chat:logout', reset)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [key, reset, startChat])
+
+  function openChat() {
+    if (startedAt.current && Date.now() - startedAt.current >= CHAT_TTL) {
+      newChat()
+    } else if (restored.current) {
+      setMessages(restored.current)
+      restored.current = null
+    }
+    setOpen(true)
+  }
+
+  function newChat() {
+    expireChat()
+    inputRef.current?.focus()
+  }
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  }, [messages, open])
 
   // при открытии — фокус в поле, Esc закрывает
   useEffect(() => {
@@ -59,24 +180,40 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
   async function send() {
     if (!input.trim() || loading) return
     const question = input.trim()
-    setMessages((m) => [...m, { role: 'user', text: question }])
+    let previous = messages
+    if (startedAt.current && Date.now() - startedAt.current >= CHAT_TTL) {
+      newChat()
+      previous = []
+    }
+    if (!startedAt.current) startChat(Date.now())
+    // Отказ или ошибка не должны вытеснять из истории последнюю успешную пару.
+    const history = previous.flatMap((message, index) => {
+      const answer = previous[index + 1]
+      if (message.role !== 'user' || answer?.role !== 'bot' ||
+          message.excludeFromHistory || answer.excludeFromHistory ||
+          !message.text.trim() || !answer.text.trim()) return []
+      return [
+        { role: 'user', content: message.text },
+        { role: 'assistant', content: answer.text },
+      ]
+    }).slice(-4)
+    const controller = new AbortController()
+    request.current = controller
+    const prefix: Message[] = [...previous.slice(2 - MAX_MESSAGES), { role: 'user', text: question }]
+    let reply: Message = { role: 'bot', text: '', excludeFromHistory: true }
+    setMessages([...prefix, reply])
     setInput('')
     setLoading(true)
-    setMessages((m) => [...m, { role: 'bot', text: '' }])
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
-        body: JSON.stringify({ question, courseId }),
+        signal: controller.signal,
+        body: JSON.stringify({ question, courseId, history: history.length ? history : undefined }),
       })
 
       if ([400, 401, 429].includes(res.status)) {
-        const msg = await res.text()
-        setMessages((m) => {
-          const copy = [...m]
-          copy[copy.length - 1] = { role: 'bot', text: msg }
-          return copy
-        })
+        reply = { role: 'bot', text: await res.text(), excludeFromHistory: true }
         return
       }
 
@@ -87,32 +224,36 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
       const sources = readSources(res.headers.get('X-Sources'))
       const reader = res.body!.getReader()
       const decoder = new TextDecoder()
+      let text = ''
       while (true) {
         const { done, value } = await reader.read()
-        const chunk = decoder.decode(value, { stream: !done })
-        if (done && !chunk && !sources.length) break
-        setMessages((m) => {
-          const copy = [...m]
-          const last = copy[copy.length - 1]
-          const text = last.text + chunk
-          const showSources = done && sources.length > 0 &&
-            !/нет прямого ответа|Ассистент сейчас (перегружен|недоступен)/i.test(text)
-          copy[copy.length - 1] = { ...last, text, sources: showSources ? sources : undefined }
-          return copy
-        })
+        text += decoder.decode(value, { stream: !done })
         if (done) break
+        if (controller.signal.aborted) return
+        setMessages([...prefix, { role: 'bot', text }])
+      }
+      if (!text.trim()) throw new Error('Пустой ответ')
+      const excluded = /нет прямого ответа|Ассистент сейчас (перегружен|недоступен)/i.test(text)
+      reply = {
+        role: 'bot',
+        text,
+        excludeFromHistory: excluded,
+        sources: !excluded && sources.length ? sources : undefined,
       }
     } catch {
-      setMessages((m) => {
-        const copy = [...m]
-        copy[copy.length - 1] = {
-          role: 'bot',
-          text: 'Что-то пошло не так, попробуйте еще раз',
-        }
-        return copy
-      })
+      reply = { role: 'bot', text: 'Что-то пошло не так, попробуйте еще раз', excludeFromHistory: true }
     } finally {
-      setLoading(false)
+      if (!controller.signal.aborted) {
+        request.current = null
+        const completed = [...prefix, reply]
+        setMessages(completed)
+        setLoading(false)
+        try {
+          localStorage.setItem(key, JSON.stringify({ startedAt: startedAt.current, messages: completed }))
+        } catch {
+          // При переполнении хранилища оставляем историю в памяти вкладки.
+        }
+      }
     }
   }
 
@@ -120,7 +261,7 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openChat}
         className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent-line px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:border-accent/40 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <IconMessage2 size={18} stroke={1.8} aria-hidden suppressHydrationWarning />
@@ -146,14 +287,26 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
             <p className="text-xs text-faint">отвечает по материалам курса</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Закрыть чат"
-          className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg"
-        >
-          <IconX size={16} stroke={2} suppressHydrationWarning />
-        </button>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            onClick={newChat}
+            disabled={loading}
+            aria-label="Новый чат"
+            title="Новый чат"
+            className="grid size-7 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <IconMessagePlus size={16} stroke={2} aria-hidden suppressHydrationWarning />
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Закрыть чат"
+            className="grid size-7 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg"
+          >
+            <IconX size={16} stroke={2} suppressHydrationWarning />
+          </button>
+        </div>
       </div>
 
       <div
@@ -201,7 +354,7 @@ export default function ChatWidget({ courseId }: { courseId: string }) {
                   : 'self-start rounded-bl-md bg-surface-2 text-fg-soft',
               )}
             >
-              {message.text}
+              {isUser ? message.text : <BotText text={message.text} />}
               {!isUser && message.sources && (
                 <div className="mt-2 space-y-1 border-t border-line pt-2 text-xs whitespace-normal">
                   <p className="font-medium text-muted">Источники</p>

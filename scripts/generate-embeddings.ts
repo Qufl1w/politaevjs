@@ -30,16 +30,20 @@ async function main() {
     const chunks = chunkText(lesson.content)
     console.log(`Урок "${lesson.title}": ${chunks.length} чанков`)
 
-await db.delete(lessonChunks).where(eq(lessonChunks.lessonId, lesson.id))
-
+    const rows: (typeof lessonChunks.$inferInsert)[] = []
     for (const chunk of chunks) {
-      const embedding = await getEmbedding(chunk, 'document')
-      await db.insert(lessonChunks).values({
+      rows.push({
         lessonId: lesson.id,
         content: chunk,
-        embedding,
+        embedding: await getEmbedding(chunk, 'document'),
       })
     }
+    if (rows.length === 0) continue
+
+    await db.transaction(async (tx) => {
+      await tx.delete(lessonChunks).where(eq(lessonChunks.lessonId, lesson.id))
+      await tx.insert(lessonChunks).values(rows)
+    })
   }
   console.log('Готово!')
   process.exit(0)

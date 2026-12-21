@@ -39,18 +39,34 @@ function buildCoursePrompt(courseInfo: string): string {
 2. если в информации нет того, о чём спросили, так и скажи одной фразой и предложи спросить о темах курса
 3. отвечай коротко, 2-4 предложения, простым языком
 4. никогда не переключайся на китайский, английский или другой язык
+5. список уроков известен только для текущего курса, про остальные курсы платформы называй только название и описание
 
 Информация о курсе:
 ${courseInfo}`;
 }
 
-async function* streamOllama(question: string, systemPrompt: string) {
+type HistoryMessage = { role: "user" | "assistant"; content: string };
+
+function parseHistory(value: unknown): HistoryMessage[] {
+  if (!Array.isArray(value)) return [];
+  const history: HistoryMessage[] = [];
+  for (const item of value.slice(-4)) {
+    if (item?.role !== "user" && item?.role !== "assistant") continue;
+    if (typeof item.content !== "string") continue;
+    const content = item.content.trim().slice(0, 300);
+    if (content) history.push({ role: item.role, content });
+  }
+  return history;
+}
+
+async function* streamOllama(question: string, systemPrompt: string, history: HistoryMessage[] = []) {
   const res = await fetch(`${OLLAMA_URL}/api/chat`, {
     method: "POST",
     body: JSON.stringify({
       model: "qwen2.5:14b",
       messages: [
         { role: "system", content: systemPrompt },
+        ...history,
         { role: "user", content: question },
       ],
       stream: true,
@@ -102,13 +118,14 @@ async function fetchGroq(body: string): Promise<Response> {
   }
 }
 
-async function* streamGroq(question: string, systemPrompt: string) {
+async function* streamGroq(question: string, systemPrompt: string, history: HistoryMessage[] = []) {
   const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
   const res = await fetchGroq(
     JSON.stringify({
       model,
       messages: [
         { role: "system", content: systemPrompt },
+        ...history,
         { role: "user", content: question },
       ],
       stream: true,
@@ -143,10 +160,10 @@ async function* streamGroq(question: string, systemPrompt: string) {
 }
 
 // переключатель: смотрит в .env.local
-function streamChatAnswer(question: string, systemPrompt: string) {
+function streamChatAnswer(question: string, systemPrompt: string, history?: HistoryMessage[]) {
   return process.env.LLM_PROVIDER === "groq"
-    ? streamGroq(question, systemPrompt)
-    : streamOllama(question, systemPrompt);
+    ? streamGroq(question, systemPrompt, history)
+    : streamOllama(question, systemPrompt, history);
 }
 
 const termMap: Record<string, string> = {
@@ -220,6 +237,9 @@ const courseWords = [
   "чему научу",
   "чему научит",
   "что я узнаю",
+  "какие темы",
+  "какие там темы",
+  "какие уроки",
 ];
 
 function isAboutCourse(question: string): boolean {
@@ -235,6 +255,18 @@ function isAboutCourse(question: string): boolean {
   return false;
 }
 
+function exampleTopic(question: string, history: HistoryMessage[]) {
+  const isExampleRequest = /^(?:а\s+)?(?:(?:можно|дай|приведи|покажи)\s+)?пример(?:ы|чик)?(?:\s+кода)?(?:\s+можно)?[?!.]*$/i;
+  if (!isExampleRequest.test(question.trim())) return;
+
+  // После отказа в истории может остаться вопрос без ответа.
+  for (let i = history.length - 2; i >= 0; i--) {
+    const message = history[i];
+    if (message.role !== "user" || history[i + 1].role !== "assistant") continue;
+    if (!isExampleRequest.test(message.content)) return message.content;
+  }
+}
+
 function serviceError(e: unknown) {
   console.error(e);
   return String(e).includes(" 429 ") || String(e).includes(" 503 ")
@@ -242,8 +274,13 @@ function serviceError(e: unknown) {
     : "Ассистент сейчас недоступен, попробуйте позже.";
 }
 
-async function streamResponse(question: string, systemPrompt: string, sourcesHeader?: string) {
-  const answer = streamChatAnswer(question, systemPrompt);
+async function streamResponse(
+  question: string,
+  systemPrompt: string,
+  history: HistoryMessage[],
+  sourcesHeader?: string,
+) {
+  const answer = streamChatAnswer(question, systemPrompt, history);
   const headers = new Headers({ "Content-Type": "text/plain; charset=utf-8" });
   let firstToken = "";
   if (sourcesHeader) {
@@ -283,7 +320,8 @@ function textResponse(text: string, status: number): Response {
 }
 
 export async function POST(req: NextRequest) {
-  const { question, courseId } = await req.json();
+  const { question, courseId, history: rawHistory } = await req.json();
+  const history = parseHistory(rawHistory);
   if (
     typeof question !== "string" ||
     question.trim().length === 0 ||
@@ -374,39 +412,28 @@ export async function POST(req: NextRequest) {
       .orderBy(lessons.order);
 
     const program = lessonRows.map((l, i) => `${i + 1}. ${l.title}`).join("\n");
-    const courseInfo = `Название: ${course.title}\nОписание: ${course.description}\nПрограмма:\n${program}`;
+    const allCourses = await db
+      .select({ id: courses.id, title: courses.title, description: courses.description })
+      .from(courses)
+      .orderBy(courses.id);
+    const catalog = allCourses
+      .map((c) => `${c.id}. ${c.title}: ${c.description}`)
+      .join("\n");
+    const courseInfo = `Название: ${course.title}\nОписание: ${course.description}\nПрограмма:\n${program}\n\nВсе курсы платформы:\n${catalog}`;
 
-    return streamResponse(question, buildCoursePrompt(courseInfo));
+    return streamResponse(question, buildCoursePrompt(courseInfo), history);
   }
 
   // вопрос по содержанию уроков: ищем подходящие куски
-  const normalizedQuestion = normalizeQuestion(question);
-  const questionEmbedding = await getEmbedding(normalizedQuestion, "query");
-
-  const similarity = sql<number>`1 - (${cosineDistance(lessonChunks.embedding, questionEmbedding)})`;
-
-  const relevantChunks = await db
-    .select({
-      content: lessonChunks.content,
-      similarity,
-      source: {
-        courseId: lessons.courseId,
-        courseTitle: courses.title,
-        lessonId: lessons.id,
-        lessonTitle: lessons.title,
-      },
-    })
-    .from(lessonChunks)
-    .innerJoin(lessons, eq(lessonChunks.lessonId, lessons.id))
-    .innerJoin(courses, eq(lessons.courseId, courses.id))
-    .where(
-      and(
-        gt(similarity, MIN_SIMILARITY),
-        eq(lessons.courseId, Number(courseId)),
-      ),
-    )
-    .orderBy((t) => desc(t.similarity))
-    .limit(5);
+  // Для «а пример можно?» повторяем поиск по теме предыдущего ответа.
+  const topic = exampleTopic(question, history);
+  let relevantChunks = await findChunks(topic ?? question, Number(courseId), db);
+  if (!relevantChunks.length && question.length <= 60) {
+    const previous = topic ?? history.findLast((message) => message.role === "user")?.content;
+    if (previous) {
+      relevantChunks = await findChunks(`${previous} ${question}`, Number(courseId), db);
+    }
+  }
 
   if (relevantChunks.length === 0) {
     return new Response(
@@ -424,5 +451,36 @@ export async function POST(req: NextRequest) {
     .filter((source, i, all) => all.findIndex((s) => s.lessonId === source.lessonId) === i)
     .slice(0, 2);
 
-  return streamResponse(question, buildLessonPrompt(context), encodeURIComponent(JSON.stringify(sources)));
+  const currentQuestion = topic ? `Покажи пример из урока по вопросу «${topic}».` : question;
+  return streamResponse(currentQuestion, buildLessonPrompt(context), history, encodeURIComponent(JSON.stringify(sources)));
+}
+
+async function findChunks(question: string, courseId: number, db: typeof import("@/lib/db").db) {
+  const normalizedQuestion = normalizeQuestion(question);
+  const questionEmbedding = await getEmbedding(normalizedQuestion, "query");
+
+  const similarity = sql<number>`1 - (${cosineDistance(lessonChunks.embedding, questionEmbedding)})`;
+
+  return db
+    .select({
+      content: lessonChunks.content,
+      similarity,
+      source: {
+        courseId: lessons.courseId,
+        courseTitle: courses.title,
+        lessonId: lessons.id,
+        lessonTitle: lessons.title,
+      },
+    })
+    .from(lessonChunks)
+    .innerJoin(lessons, eq(lessonChunks.lessonId, lessons.id))
+    .innerJoin(courses, eq(lessons.courseId, courses.id))
+    .where(
+      and(
+        gt(similarity, MIN_SIMILARITY),
+        eq(lessons.courseId, courseId),
+      ),
+    )
+    .orderBy((t) => desc(t.similarity))
+    .limit(5);
 }
