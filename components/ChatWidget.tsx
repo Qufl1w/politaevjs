@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { IconArrowUp, IconMessage2, IconMessagePlus, IconX } from '@tabler/icons-react'
+import { IconArrowUp, IconMessage2 } from '@tabler/icons-react'
+import ChatWindow from './ChatWindow'
 import { cn } from '@/lib/utils'
 
 type Source = {
@@ -271,43 +272,7 @@ function CourseChat({ courseId }: { courseId: string }) {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-label="ИИ-ассистент по материалам курса"
-      className="animate-rise fixed inset-x-3 top-16 bottom-3 z-50 flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl shadow-black/60 sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[520px] sm:w-[380px]"
-    >
-      <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden
-            className="mt-1 size-2 shrink-0 rounded-full bg-accent shadow-[0_0_8px_rgba(74,222,128,0.7)]"
-          />
-          <div>
-            <p className="text-sm font-medium text-fg">ИИ Ассистент</p>
-            <p className="text-xs text-faint">отвечает по материалам курса</p>
-          </div>
-        </div>
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={newChat}
-            disabled={loading}
-            aria-label="Новый чат"
-            title="Новый чат"
-            className="grid size-7 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <IconMessagePlus size={16} stroke={2} aria-hidden suppressHydrationWarning />
-          </button>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Закрыть чат"
-            className="grid size-7 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg"
-          >
-            <IconX size={16} stroke={2} suppressHydrationWarning />
-          </button>
-        </div>
-      </div>
+    <ChatWindow loading={loading} onNew={newChat} onClose={() => setOpen(false)}>
 
       <div
         role="log"
@@ -316,8 +281,8 @@ function CourseChat({ courseId }: { courseId: string }) {
       >
         {messages.length === 0 && (
           <p className="mt-6 px-2 text-center text-sm leading-relaxed text-faint">
-            Спросите что угодно из материалов курса — ассистент ответит только по
-            ним и не будет выдумывать.
+            Задайте вопрос по материалам курса или расскажите, чему хотите научиться.
+            Ассистент поможет разобраться в теме и подобрать подходящий курс.
           </p>
         )}
 
@@ -410,6 +375,6 @@ function CourseChat({ courseId }: { courseId: string }) {
           <IconArrowUp size={18} stroke={2.2} suppressHydrationWarning />
         </button>
       </form>
-    </div>
+    </ChatWindow>
   )
 }

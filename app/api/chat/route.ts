@@ -99,7 +99,6 @@ async function* streamOllama(question: string, systemPrompt: string, history: Hi
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
-const model = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
 async function fetchGroq(body: string): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(GROQ_URL, {
@@ -268,7 +267,6 @@ function exampleTopic(question: string, history: HistoryMessage[]) {
 }
 
 function serviceError(e: unknown) {
-  console.error(e);
   return String(e).includes(" 429 ") || String(e).includes(" 503 ")
     ? "Ассистент сейчас перегружен, попробуйте через минуту."
     : "Ассистент сейчас недоступен, попробуйте позже.";
@@ -335,7 +333,7 @@ export async function POST(req: NextRequest) {
 
   if (isPureGreeting(question)) {
     return new Response(
-      "Привет! Я помогу разобраться с материалами этого курса. Спрашивай что угодно по темам уроков",
+      "Привет! Я помогу разобраться с материалами этого курса. Спрашивай что угодно по темам уроков.",
       {
         headers: { "Content-Type": "text/plain; charset=utf-8" },
       },
